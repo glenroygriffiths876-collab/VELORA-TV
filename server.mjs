@@ -1548,7 +1548,7 @@ async function runDiscoverySweep(){
     reliabilitySweepCursor=sweep.nextOffset||0;
     console.log('Shared discovery:',sweep.up,'responsive of',sweep.checked,'checked');
   }catch(e){console.error('Shared discovery failed',e.message)}
-  finally{setTimeout(runDiscoverySweep,5000).unref()}
+  finally{setTimeout(runDiscoverySweep,Math.max(60000,Number(process.env.VELORA_DISCOVERY_INTERVAL_MS)||300000)).unref()}
 }
 setTimeout(runDiscoverySweep,2000).unref();
 let schedulerBusy=false;
