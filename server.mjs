@@ -1076,7 +1076,9 @@ async function resolvePublicChannel(ch){
     .filter(x=>x.ok)
     .sort((a,b)=>reliabilityScore(b.url)-reliabilityScore(a.url));
   setChannelAvailability(ch,good.length?'up':'down');
-  return good.map(x=>relayPath(x.url));
+  // Prefer HTTPS public sources already designated for direct client playback; retain relay fallback.
+  const directAllowed=new Set((ch.clientUrls||[]).filter(u=>/^https:\/\//i.test(u)));
+  return [...new Set([...good.filter(x=>directAllowed.has(x.url)).map(x=>x.url),...good.map(x=>relayPath(x.url))])];
 }
 async function recheckUnavailableChannels(limit=24){
   const targets=db.channels
