@@ -170,6 +170,7 @@ window.__onGCastApiAvailable=function(available){
 function castUrl(v){
  try{var raw=(state.hls&&state.hls.url)||v.currentSrc;var u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch(e){return null;}
 }
+let castActive=false, lastCastKey='', castQueue=Promise.resolve();
 async function googleCast(v){
  var ctx=cast.framework.CastContext.getInstance();
  if(!ctx.getCurrentSession())await ctx.requestSession();
@@ -181,9 +182,25 @@ async function googleCast(v){
  media.metadata=new chrome.cast.media.GenericMediaMetadata();
  media.metadata.title=document.getElementById('nowChannel')?.textContent||'Velora Live TV';
  if(type==='application/x-mpegURL'){media.hlsSegmentFormat=chrome.cast.media.HlsSegmentFormat?.TS;media.hlsVideoSegmentFormat=chrome.cast.media.HlsVideoSegmentFormat?.MPEG2_TS;}
+ var key=String(state.currentChannel?.id||'')+'|'+url;
  await session.loadMedia(new chrome.cast.media.LoadRequest(media));
+ castActive=true;lastCastKey=key;
  v.pause();
+ var button=document.getElementById('veloraCast');if(button){button.setAttribute('aria-pressed','true');button.title='Casting to TV — press to disconnect';}
+
 }
+document.addEventListener('playing',function(e){
+ var v=e.target;if(v.id!=='inlineLive'||!castActive)return;
+ var ctx=window.cast?.framework?.CastContext.getInstance();
+ if(!ctx?.getCurrentSession()){castActive=false;lastCastKey='';return;}
+ var url=castUrl(v), key=String(state.currentChannel?.id||'')+'|'+url;
+ if(!url)return;
+ if(key===lastCastKey){v.pause();return;}
+ castQueue=castQueue.catch(()=>{}).then(async function(){
+   if(!castActive||!ctx.getCurrentSession()||castUrl(v)!==url||String(state.currentChannel?.id||'')+'|'+url!==key)return;
+   if(key!==lastCastKey)await googleCast(v);
+ }).catch(function(){help('The selected channel could not be sent to your TV. Your previous TV channel may still be playing.');});
+},true);
 function help(message){
  var old=document.getElementById('veloraCastHelp');if(old)old.remove();
  var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,420px);padding:22px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white;z-index:9999';
@@ -195,6 +212,7 @@ function help(message){
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
  var v=document.getElementById('inlineLive');
+ if(castActive&&window.cast?.framework){castActive=false;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(v)v.play().catch(()=>{});return;}
  if(v&&window.cast?.framework&&window.chrome?.cast?.isAvailable&&castUrl(v)){googleCast(v).catch(function(){help('Google Cast could not connect or load this channel. Try device screen mirroring.');});return;}
  if(v&&typeof v.webkitShowPlaybackTargetPicker==='function'){try{v.webkitShowPlaybackTargetPicker();return}catch(err){}}
  if(v&&v.remote&&typeof v.remote.prompt==='function'&&v.currentSrc&&!/^blob:/.test(v.currentSrc)){
