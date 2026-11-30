@@ -164,9 +164,14 @@
 </script>
 <script>
 (function(){
+let castContext=null;
 window.__onGCastApiAvailable=function(available){
  if(!available||!window.cast||!window.chrome.cast)return;
- try{cast.framework.CastContext.getInstance().setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});}catch(e){}
+ try{
+ castContext=cast.framework.CastContext.getInstance();
+ castContext.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+ castContext.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED,()=>{const b=document.getElementById('veloraCast');if(b)b.title=castContext.getCastState()==='NO_DEVICES_AVAILABLE'?'Cast — other connection options available':'Cast to TV';});
+ }catch(e){}
 };
 function castUrl(v){
  try{var raw=(state.hls&&state.hls.url)||v.currentSrc;var u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch(e){return null;}
@@ -331,7 +336,7 @@ document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
  var v=document.getElementById('inlineLive');
  if(castActive&&window.cast?.framework){castActive=false;remoteGeneration++;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
- if(v&&window.cast?.framework&&window.chrome?.cast?.isAvailable&&castUrl(v)){googleCast(v).catch(function(){help('Google Cast could not connect or load this channel. Try device screen mirroring.');});return;}
+ if(v&&castContext&&castContext.getCastState()!=='NO_DEVICES_AVAILABLE'&&castUrl(v)){googleCast(v).catch(function(){help('Google Cast could not connect or load this channel. Choose another connection method.');});return;}
  if(v&&typeof v.webkitShowPlaybackTargetPicker==='function'){try{v.webkitShowPlaybackTargetPicker();return}catch(err){}}
  if(v&&v.remote&&typeof v.remote.prompt==='function'&&v.currentSrc&&!/^blob:/.test(v.currentSrc)){
  try{v.remote.prompt().catch(function(err){if(err.name!=='NotAllowedError'&&err.name!=='AbortError')help('Direct casting is unavailable for this stream or browser. Use screen mirroring instead.');});return}catch(err){}
