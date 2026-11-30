@@ -11,6 +11,8 @@
   var sourceIndex = -1;
   var lastSource = '';
   var hasVideo = false;
+  var hls = null;
+  function destroyHls(){ if(hls){var old=hls;hls=null;try{old.destroy();}catch(ignore){}} }
   var pendingTimer = 0;
   var showing = 60;
   var authBusy = false;
@@ -139,7 +141,9 @@
       if (!url || unique[url]) return;
       unique[url] = true; all.push(url);
     }
-    // Prefer Velora's own relay URLs before upstream direct links.
+    // Prefer explicitly designated public direct sources before relay fallback.
+    var direct = ch.clientUrls || [];
+    for (var d=0;d<direct.length;d++) if(/^https:\/\//i.test(direct[d])) add(direct[d]);
     add(ch.url);
     var sources = ch.sources || [];
     for (var i=0;i<sources.length;i++) add(sources[i].url);
@@ -155,6 +159,7 @@
     sourceIndex = -1;
     hasVideo = false;
     clearTimeout(pendingTimer);
+    destroyHls();
     try { el('tvVideo').pause(); el('tvVideo').removeAttribute('src'); el('tvVideo').load(); } catch (ignore) {}
     text('nowPlaying',channelLabel(ch));
     text('sourceInfo',sourceList.length + ' stream source(s). Select Play to test this TV\'s video decoder.');
@@ -171,6 +176,7 @@
     if (!chosen) return;
     clearTimeout(pendingTimer);
     hasVideo = false;
+    destroyHls();
     sourceIndex++;
     if (sourceIndex >= sourceList.length) {
       msg('playStatus','No source produced playable video. This TV browser may not support the channel format or source. Try another channel, or an Android TV streaming device.',true);
@@ -179,7 +185,14 @@
     }
     lastSource = sourceList[sourceIndex];
     var video = el('tvVideo');
-    try { video.pause(); video.src = lastSource; video.load(); } catch (ignore) {}
+    try { video.pause(); video.removeAttribute('src'); video.load(); } catch (ignore) {}
+    var useHls = /\.m3u8(?:[?#]|$)|\/api\/public\//i.test(lastSource) && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && window.Hls.isSupported();
+    if(useHls){
+      var instance = new window.Hls({maxBufferLength:20,maxMaxBufferLength:40}); hls=instance;
+      instance.on(window.Hls.Events.ERROR,function(event,data){if(hls===instance && data.fatal)startNextSource();});
+      instance.on(window.Hls.Events.MANIFEST_PARSED,function(){if(hls===instance)try{var p=video.play();if(p&&p['catch'])p['catch'](function(){});}catch(ignore){}});
+      instance.loadSource(lastSource);instance.attachMedia(video);
+    }else try { video.src = lastSource; video.load(); } catch (ignore) {}
     text('sourceInfo','Testing source '+(sourceIndex+1)+' of '+sourceList.length);
     msg('playStatus','Connecting to '+channelLabel(chosen)+'... Press Play if your TV blocks autoplay.',false);
     try {
@@ -203,7 +216,7 @@
       msg('playStatus','Audio may be playing, but this TV has not confirmed video decoding. Try next source if the screen stays black.',true);
   }
   function onVideoError() {
-    if (!chosen || sourceIndex<0) return;
+    if (!chosen || sourceIndex<0 || hls) return;
     clearTimeout(pendingTimer);
     startNextSource();
   }
