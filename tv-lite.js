@@ -12,6 +12,8 @@
   var lastSource = '';
   var hasVideo = false;
   var hls = null;
+  var attempt=0, recovered=false;
+  function playVideo(v,token){try{var p=v.play();if(p&&p['catch'])p['catch'](function(e){if(token!==attempt)return;if(e&&e.name==='NotAllowedError'){v.muted=true;try{var q=v.play();if(q&&q['catch'])q['catch'](function(){});}catch(ignore){}}});}catch(ignore){}}
   function destroyHls(){ if(hls){var old=hls;hls=null;try{old.destroy();}catch(ignore){}} }
   var pendingTimer = 0;
   var showing = 60;
@@ -154,6 +156,7 @@
   }
   function selectChannel(ch,playNow) {
     if (!ch) return;
+    attempt++; recovered=false;
     chosen = ch;
     sourceList = playableCandidates(ch);
     sourceIndex = -1;
@@ -177,8 +180,10 @@
     clearTimeout(pendingTimer);
     hasVideo = false;
     destroyHls();
+    var token=++attempt;
     sourceIndex++;
     if (sourceIndex >= sourceList.length) {
+      if(!recovered){recovered=true;request('GET','/api/channel/'+encodeURIComponent(chosen.id)+'/resolve',null,'',function(err,result){if(token!==attempt)return;var urls=(result&&result.urls)||[], added=0;for(var i=0;i<urls.length;i++){var u=apiPath(urls[i]);if(u&&sourceList.indexOf(u)<0){sourceList.push(u);added++;}}if(added)sourceIndex--;startNextSource();});return;}
       msg('playStatus','No source produced playable video. This TV browser may not support the channel format or source. Try another channel, or an Android TV streaming device.',true);
       text('sourceInfo','Selected channel: '+channelLabel(chosen)+'. No automatic channel switching.');
       return;
@@ -188,22 +193,17 @@
     try { video.pause(); video.removeAttribute('src'); } catch (ignore) {}
     var useHls = /\.m3u8(?:[?#]|$)|\/api\/public\//i.test(lastSource) && window.Hls && window.Hls.isSupported();
     if(useHls){
-      var instance = new window.Hls({maxBufferLength:20,maxMaxBufferLength:40}); hls=instance;
-      instance.on(window.Hls.Events.ERROR,function(event,data){if(hls===instance && data.fatal)startNextSource();});
-      instance.on(window.Hls.Events.MANIFEST_PARSED,function(){if(hls===instance)try{var p=video.play();if(p&&p['catch'])p['catch'](function(){});}catch(ignore){}});
+      var instance = new window.Hls({enableWorker:true,lowLatencyMode:true,maxBufferLength:12,startLevel:0,manifestLoadingTimeOut:7000,levelLoadingTimeOut:7000,fragLoadingTimeOut:7000}); hls=instance;
+      instance.on(window.Hls.Events.ERROR,function(event,data){if(hls===instance && data.fatal && token===attempt)setTimeout(function(){if(token===attempt)startNextSource();},100);});
+      instance.on(window.Hls.Events.MANIFEST_PARSED,function(){if(hls===instance)playVideo(video,token);});
       instance.loadSource(lastSource);instance.attachMedia(video);
     }else try { video.src = lastSource; video.load(); } catch (ignore) {}
     text('sourceInfo','Testing source '+(sourceIndex+1)+' of '+sourceList.length);
     msg('playStatus','Connecting to '+channelLabel(chosen)+'... Press Play if your TV blocks autoplay.',false);
-    if (!useHls) try {
-      var promise = video.play();
-      if (promise && promise['catch']) promise['catch'](function () {
-        if(!hasVideo)msg('playStatus','Connecting to '+channelLabel(chosen)+'; use Play if needed.',false);
-      });
-    } catch (ignore2) {}
+    if (!useHls) playVideo(video,token);
     // A slow or unsupported stream should not leave an endless spinner.
     pendingTimer = setTimeout(function () {
-      if (!hasVideo && chosen) startNextSource();
+      if (!hasVideo && chosen && token===attempt) startNextSource();
     },18000);
   }
   function onVideoPlaying() {
@@ -264,7 +264,7 @@
     el('searchChannels').onkeyup=function(){showing=60;renderChannels();};
     el('tvPlay').onclick = function () {
       if (!chosen) return;
-      if (sourceIndex<0) startNextSource();
+      if (sourceIndex<0 || sourceIndex>=sourceList.length) {sourceIndex=-1;recovered=false;startNextSource();}
       else {
         try { el('tvVideo').play(); } catch (ignore) {}
       }
