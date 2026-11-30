@@ -163,7 +163,8 @@
     if (official) { el('officialLink').href = official; el('officialLink').className='btn secondary visible'; }
     else el('officialLink').className='btn secondary';
     el('playerArea').className = 'panel playerpanel visible';
-    renderChannels();
+    var list = el('channelList'), buttons = list.querySelectorAll('button');
+    for (var i=0;i<buttons.length;i++) buttons[i].className='channel'+(buttons[i].getAttribute('data-id')===String(ch.id)?' selected':'');
     if (playNow) startNextSource();
   }
   function startNextSource() {
@@ -235,8 +236,15 @@
     if (n<0) target=0;
     if (target < 0 || target>=items.length) return;
     if (e.preventDefault) e.preventDefault();
-    items[target].focus();
-    try { items[target].scrollIntoView(false); } catch (ignore) {}
+    var next=items[target], list=el('channelList');
+    try { next.focus({preventScroll:true}); } catch (ignore) { next.focus(); }
+    if(list.contains(next)){
+      var a=next.getBoundingClientRect(), b=list.getBoundingClientRect();
+      if(a.bottom>b.bottom-8)list.scrollTop+=a.bottom-b.bottom+8;
+      else if(a.top<b.top+8)list.scrollTop-=b.top-a.top+8;
+    }
+    if(window.innerWidth>700 && window.innerWidth/window.innerHeight>=4/3)window.scrollTo(0,0);
+    else try { next.scrollIntoView(false); } catch (ignore2) {}
   }
   function init() {
     el('showMore').onclick=function(){showing+=60;renderChannels();};
