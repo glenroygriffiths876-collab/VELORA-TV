@@ -1531,8 +1531,51 @@ async function api(req,res){
   return json(res,404,{error:'API route not found'});
 }
 
+
+const connectRooms=new Map(),connectAttempts=new Map();
+async function connectApi(req,res){
+ res.setHeader('Cache-Control','no-store');
+ const now=Date.now();
+ for(const [k,v] of connectRooms)if(v.expires<now)connectRooms.delete(k);
+ for(const [k,v] of connectAttempts)if(v.until<now)connectAttempts.delete(k);
+ if(req.method!=='POST')return json(res,405,{error:'POST required'});
+ let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)return json(res,413,{error:'Too large'});}
+ let b;try{b=JSON.parse(raw)}catch{return json(res,400,{error:'Invalid request'})}
+ const action=req.url.split('?')[0].split('/').pop();
+ if(action==='create'||action==='join'){
+ const ip=req.socket.remoteAddress||'unknown',key=ip+':'+action;
+ const limit=connectAttempts.get(key)||{count:0,until:now+60000};limit.count++;connectAttempts.set(key,limit);
+ if(limit.count>30)return json(res,429,{error:'Try again shortly'});
+ }
+ if(action==='create'){
+ if(connectRooms.size>=500)return json(res,503,{error:'Try again later'});
+ let code;do{code=String(crypto.randomInt(100000,1000000))}while(connectRooms.has(code));
+ const token=crypto.randomBytes(32).toString('hex');
+ connectRooms.set(code,{tv:token,phone:null,expires:now+300000,seq:0,commands:[]});
+ return json(res,200,{code,token});
+ }
+ const room=connectRooms.get(String(b.code));if(!room)return json(res,404,{error:'Code expired'});
+ if(action==='join'){
+ if(room.phone)return json(res,409,{error:'Already paired'});
+ room.phone=crypto.randomBytes(32).toString('hex');room.expires=now+7200000;
+ return json(res,200,{token:room.phone});
+ }
+ const tv=b.token===room.tv,phone=!!room.phone&&b.token===room.phone;
+ if(!tv&&!phone)return json(res,403,{error:'Not authorized'});
+ if(action==='close'){connectRooms.delete(String(b.code));return json(res,200,{ok:true});}
+ if(action==='poll'&&tv){return json(res,200,{paired:!!room.phone,commands:room.commands.filter(c=>c.seq>Number(b.after||0))});}
+ if(action==='command'&&phone){
+ if(!['channel','play','mute','vol-up','vol-down'].includes(b.action))return json(res,400,{error:'Invalid command'});
+ if(b.action==='channel'&&(typeof b.id!=='string'||b.id.length>200))return json(res,400,{error:'Invalid channel'});
+ room.commands.push({seq:++room.seq,action:b.action,id:b.action==='channel'?b.id:undefined});room.commands=room.commands.slice(-30);
+ return json(res,200,{ok:true});
+ }
+ return json(res,400,{error:'Invalid action'});
+}
+
 const server=http.createServer(async(req,res)=>{
   try{
+    if(req.url.startsWith('/api/connect/'))return await connectApi(req,res);
     if(req.url.startsWith('/api/'))return await api(req,res);
     return serveStatic(req,res);
   }catch(e){
