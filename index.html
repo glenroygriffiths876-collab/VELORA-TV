@@ -163,6 +163,27 @@
 </script>
 <script>
 (function(){
+window.__onGCastApiAvailable=function(available){
+ if(!available||!window.cast||!window.chrome.cast)return;
+ try{cast.framework.CastContext.getInstance().setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});}catch(e){}
+};
+function castUrl(v){
+ try{var raw=(state.hls&&state.hls.url)||v.currentSrc;var u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch(e){return null;}
+}
+async function googleCast(v){
+ var ctx=cast.framework.CastContext.getInstance();
+ if(!ctx.getCurrentSession())await ctx.requestSession();
+ var session=ctx.getCurrentSession();if(!session)return;
+ var url=castUrl(v);if(!url)throw Error('No compatible stream');
+ var type=/\\.mp4(?:[?#]|$)/i.test(url)?'video/mp4':'application/x-mpegURL';
+ var media=new chrome.cast.media.MediaInfo(url,type);
+ media.streamType=chrome.cast.media.StreamType.LIVE;
+ media.metadata=new chrome.cast.media.GenericMediaMetadata();
+ media.metadata.title=document.getElementById('nowChannel')?.textContent||'Velora Live TV';
+ if(type==='application/x-mpegURL'){media.hlsSegmentFormat=chrome.cast.media.HlsSegmentFormat?.TS;media.hlsVideoSegmentFormat=chrome.cast.media.HlsVideoSegmentFormat?.MPEG2_TS;}
+ await session.loadMedia(new chrome.cast.media.LoadRequest(media));
+ v.pause();
+}
 function help(message){
  var old=document.getElementById('veloraCastHelp');if(old)old.remove();
  var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,420px);padding:22px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white;z-index:9999';
@@ -174,6 +195,7 @@ function help(message){
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
  var v=document.getElementById('inlineLive');
+ if(v&&window.cast?.framework&&window.chrome?.cast?.isAvailable&&castUrl(v)){googleCast(v).catch(function(){help('Google Cast could not connect or load this channel. Try device screen mirroring.');});return;}
  if(v&&typeof v.webkitShowPlaybackTargetPicker==='function'){try{v.webkitShowPlaybackTargetPicker();return}catch(err){}}
  if(v&&v.remote&&typeof v.remote.prompt==='function'&&v.currentSrc&&!/^blob:/.test(v.currentSrc)){
  try{v.remote.prompt().catch(function(err){if(err.name!=='NotAllowedError')help('Direct casting is unavailable for this stream or browser. Use screen mirroring instead.');});return}catch(err){}
@@ -182,5 +204,6 @@ document.addEventListener('click',function(e){
 });
 })();
 </script>
+<script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 </body>
 </html>
