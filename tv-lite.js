@@ -185,8 +185,8 @@
     }
     lastSource = sourceList[sourceIndex];
     var video = el('tvVideo');
-    try { video.pause(); video.removeAttribute('src'); video.load(); } catch (ignore) {}
-    var useHls = /\.m3u8(?:[?#]|$)|\/api\/public\//i.test(lastSource) && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && window.Hls.isSupported();
+    try { video.pause(); video.removeAttribute('src'); } catch (ignore) {}
+    var useHls = /\.m3u8(?:[?#]|$)|\/api\/public\//i.test(lastSource) && window.Hls && window.Hls.isSupported();
     if(useHls){
       var instance = new window.Hls({maxBufferLength:20,maxMaxBufferLength:40}); hls=instance;
       instance.on(window.Hls.Events.ERROR,function(event,data){if(hls===instance && data.fatal)startNextSource();});
@@ -195,10 +195,10 @@
     }else try { video.src = lastSource; video.load(); } catch (ignore) {}
     text('sourceInfo','Testing source '+(sourceIndex+1)+' of '+sourceList.length);
     msg('playStatus','Connecting to '+channelLabel(chosen)+'... Press Play if your TV blocks autoplay.',false);
-    try {
+    if (!useHls) try {
       var promise = video.play();
       if (promise && promise['catch']) promise['catch'](function () {
-        msg('playStatus','Press Play on the video controls if your TV requires a remote gesture.',false);
+        if(!hasVideo)msg('playStatus','Connecting to '+channelLabel(chosen)+'; use Play if needed.',false);
       });
     } catch (ignore2) {}
     // A slow or unsupported stream should not leave an endless spinner.
