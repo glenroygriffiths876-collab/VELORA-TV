@@ -93,3 +93,14 @@ body:has(#view-live.active){overflow:hidden}
 #view-live.active .veloraVerifiedGuide,#view-live.active .veloraStandbySection{display:none!important}
 @media(max-width:700px){#view-live.active:has(.veloraTvFirstWrap){inset:64px 0 70px}#view-live.active .veloraTvStage{max-height:32vh}#view-live.active .contentPage.veloraTvFirstPage{padding:4px 8px!important}}
 @media(min-width:701px) and (min-aspect-ratio:4/3){body.tvMode #view-live.active .veloraTvFirstWrap{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;max-width:none;width:100%}body.tvMode #view-live.active .veloraTvPlayer{grid-column:1;grid-row:1;align-self:start}body.tvMode #view-live.active .veloraTvStage{max-height:60vh}body.tvMode #view-live.active .veloraTvControls{grid-column:1;grid-row:2}body.tvMode #view-live.active .veloraLiveSearchShell{display:none}body.tvMode #view-live.active .veloraInstantGuide{grid-column:2;grid-row:1/3;height:100%;margin:0}body.tvMode #view-live.active .veloraInstantRows{grid-template-columns:1fr}}
+
+/* Give the single complete directory all remaining space. */
+#view-live.active #veloraVerifiedGuide,#view-live.active #veloraLiveSearchShell:not(.searching){display:none!important}
+body:has(#view-live.active)>.installAppBtn{display:none!important}
+#view-live.active .veloraInstantGuide{box-sizing:border-box;flex:1 1 0!important;min-height:0!important;overflow:auto!important;max-height:none!important}
+#view-live.active .veloraInstantRows{display:grid;flex:0 0 auto;overflow:visible!important;max-height:none!important}
+#view-live.active .veloraTvNow{min-height:0;padding:7px 10px}
+#view-live.active .veloraTvControls{margin:5px 0;gap:4px}
+#view-live.active .veloraInstantHead{display:none}
+#view-live.active .veloraInstantStatus{margin:4px 0}
+@media(max-width:760px){#view-live.active .veloraTvStage{max-height:25dvh}#view-live.active .veloraTvControls button{min-height:34px!important}#view-live.active .veloraInstantGuide{padding:7px;margin:4px 0}#view-live.active .veloraInstantRows{grid-template-columns:1fr}#view-live.active .veloraInstantChannel{min-height:42px}}
