@@ -210,11 +210,16 @@ selectChannel=async function(id,autoplay=true){
  const channel=filteredChannels().find(c=>c.id===id);
  if(!channel)return;
  const generation=++remoteGeneration;
- const urls=v7LiveCandidates(channel).map(raw=>{try{return new URL(raw,location.href)}catch{return null}}).filter(u=>u&&u.protocol==='https:'&&!u.username&&!u.password);
- if(!urls.length){toast('This channel cannot be cast directly.');return;}
+ const normalize=raw=>{try{const u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}};
+ const urls=v7LiveCandidates(channel).map(normalize).filter(Boolean);
+ const status=document.getElementById('nowProgram');if(status)status.textContent='Finding TV stream for '+channel.name+'…';
  castQueue=castQueue.catch(()=>{}).then(async()=>{
   if(generation!==remoteGeneration||!castActive)return;
-  for(const u of urls.slice(0,5)){
+  const tried=new Set();
+  async function attempt(candidates){
+  for(const href of candidates){
+   if(tried.has(href))continue;tried.add(href);
+   const u=new URL(href);
    if(generation!==remoteGeneration||!castActive)return;
    try{
     const media=new chrome.cast.media.MediaInfo(u.href,/\.mp4(?:[?#]|$)/i.test(u.href)?'video/mp4':'application/x-mpegURL');
@@ -222,14 +227,26 @@ selectChannel=async function(id,autoplay=true){
     media.metadata=new chrome.cast.media.GenericMediaMetadata();media.metadata.title=channel.name;
     const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
     await session.loadMedia(request);
+    if(generation!==remoteGeneration||!castActive)return false;
+    const mediaSession=session.getMediaSession();
+    if(mediaSession&&mediaSession.playerState==='IDLE'&&mediaSession.idleReason==='ERROR')continue;
     if(generation!==remoteGeneration||!castActive)return;
     state.currentChannel=channel;lastCastKey=channel.id+'|'+u.href;
     const v=document.getElementById('inlineLive');if(v)v.pause();
     const t=document.getElementById('nowChannel');if(t)t.textContent=channel.name;
     const p=document.getElementById('nowProgram');if(p)p.textContent='Playing on your TV';
-    window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return;
+    window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return true;
    }catch(e){}
   }
+  return false;
+  }
+  if(await attempt(urls.slice(0,3)))return;
+  if(generation!==remoteGeneration||!castActive)return;
+  const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),8000);
+  let resolved=[];try{resolved=await v7ResolveCandidates(channel,ac.signal)}catch(e){}finally{clearTimeout(timer)}
+  if(await attempt([...new Set([...resolved.map(normalize).filter(Boolean),...urls])].slice(0,12)))return;
+  if(generation!==remoteGeneration||!castActive)return;
+  if(status)status.textContent='Unable to cast '+channel.name+' — choose another channel or retry.';
   toast('This channel could not be loaded on your TV.');
  });
  return castQueue;
