@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#090c17">
-<title>VELORA TV | Compatible TV Player</title>
+<title>VELORA TV | TV Mode</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#080b16;color:#f8f9ff;font-family:Arial,Helvetica,sans-serif;font-size:18px;min-height:100%}
 body{padding:0 0 45px}a{color:#e4e8ff}button,input{font-family:Arial,Helvetica,sans-serif;font-size:19px}button,a,input{outline-offset:4px}
@@ -32,6 +32,8 @@ video{display:block;width:100%;min-height:190px;max-height:65vh;background:#000;
 .bcBuildCredit strong{color:#fff}
 .bcBuildCredit:hover,.bcBuildCredit:focus{border-color:#d5b780;color:#fff;outline-offset:4px}
 header .veloraTvBy{font-size:11px;color:#a9b9dc;text-decoration:none;letter-spacing:.02em}header .veloraTvBy:focus,header .veloraTvBy:hover{color:#fff;text-decoration:underline}
+@media (min-width: 701px) and (min-aspect-ratio: 4/3){
+html,body{height:100%;overflow:hidden}body{padding:0}header{height:12vh;padding:1vh 3vw}header strong{font-size:4vh}header small{font-size:2vh}main{max-width:none;height:88vh;padding:1vh 3vw}#viewer.visible{height:100%}#viewer>.panel{display:none}.tvcolumns{display:flex;height:100%;gap:2vw;overflow:hidden}.leftcol{display:block;width:65%;min-width:0}.rightcol{display:block;width:35%;min-width:0;min-height:0}.rightcol>.panel{height:100%;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:1.5vh 1vw}.rightcol h2{margin:0 0 1vh}.rightcol label{margin:0 0 .5vh}#channelList{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:1vh 0;padding:8px;overscroll-behavior:contain}.channel{min-height:7vh;padding:1vh 1vw}.leftcol .panel{margin:0;padding:1.5vh 1vw}.leftcol video{min-height:0;height:48vh;max-height:48vh}#nowPlaying{margin:0 0 1vh}.notice,.actions{margin:1vh 0}.actions button,.actions a{min-height:0;padding:1vh 1vw;font-size:2.2vh}main>.footer{display:none}#showMore{margin:0;min-height:0;padding:1vh}#sourceInfo{font-size:1.8vh}}
 </style>
 </head>
 <body>
@@ -72,6 +74,6 @@ header .veloraTvBy{font-size:11px;color:#a9b9dc;text-decoration:none;letter-spac
 <p class="footer">Free to watch • Channel availability and playback depend on broadcaster sources and your TV browser.</p>
 <p class="footer"><a class="bcBuildCredit" href="https://beginningconcepts.org/" target="_blank" rel="noopener noreferrer" aria-label="Made by Beginning Concepts — visit the business website"><img src="https://beginningconcepts.org/assets/brand-logo.webp" alt="" loading="lazy" aria-hidden="true"><span>Made by <strong>Beginning Concepts</strong></span></a></p>
 </main>
-<script src="tv-lite.js?v=2"></script>
+<script src="tv-lite.js?v=3"></script>
 </body>
 </html>
