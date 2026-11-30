@@ -316,21 +316,10 @@ document.addEventListener('click',function(e){
 });
 function help(message){
  var old=document.getElementById('veloraCastHelp');if(old)old.remove();
- var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,420px);padding:22px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white;z-index:9999';
- var title=document.createElement('h2');title.textContent='Cast to TV';d.appendChild(title);
- var p=document.createElement('p');p.textContent=message;d.appendChild(p);
- var info=document.createElement('p');info.textContent='Connect your phone and TV to the same Wi-Fi. If your TV is not listed, use your phone’s built-in screen mirroring.';d.appendChild(info);
- function option(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;border:1px solid #526079;border-radius:9px;background:#26334a;color:white;text-align:left';b.onclick=fn;d.appendChild(b);}
- var v=document.getElementById('inlineLive');
- if(v&&typeof v.webkitShowPlaybackTargetPicker==='function')option('AirPlay — Apple TV / compatible Samsung, LG or Roku',function(){try{v.webkitShowPlaybackTargetPicker()}catch(e){info.textContent='Use Screen Mirroring in Control Centre instead.'}});
- if(v&&v.remote&&typeof v.remote.prompt==='function')option('Find compatible wireless display',function(){try{v.remote.prompt().catch(()=>{info.textContent='No compatible remote playback connection. Try screen mirroring below.'})}catch(e){info.textContent='Remote playback is not supported by this browser.'}});
- option('Samsung / Android — Smart View or Cast',function(){info.textContent='Swipe down twice to open Quick Settings. Tap Smart View, Cast, Screen Cast or Wireless Display (names vary). Choose your TV. Enable Screen Share or Mirroring on the TV if required.'});
- option('iPhone / iPad — Screen Mirroring',function(){info.textContent='Open Control Centre, tap Screen Mirroring, then choose your AirPlay-compatible television. Enter the code shown on the TV if prompted.'});
- option('Computer — Chrome casting',function(){info.textContent='In Chrome, open the three-dot menu, choose Cast, save and share, then Cast. Choose your TV and Cast tab if direct video casting is unavailable.'});
-
- option('TV browser — Velora TV Mode',function(){info.textContent='Open your television browser and enter velora.beginningconcepts.org/?tv=1. This option does not require casting.'});
-
- var b=document.createElement('button');b.textContent='Close';b.className='primary';b.onclick=function(){d.remove()};d.appendChild(b);document.body.appendChild(d);if(d.showModal)d.showModal();else d.setAttribute('open','');
+ var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,380px);padding:24px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white';
+ var h=document.createElement('h2');h.textContent='Cast to TV';d.appendChild(h);
+ var p=document.createElement('p');p.textContent='No compatible TV connection available. Connect both devices to the same Wi-Fi and try again. You can also use your phone’s built-in screen mirroring.';d.appendChild(p);
+ var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d);d.showModal();
 }
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
