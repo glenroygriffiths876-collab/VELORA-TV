@@ -29,6 +29,7 @@
       <button type="button" data-v15-control="mute" aria-label="Mute"><b>◉</b><span>MUTE</span></button>
       <button type="button" data-v15-control="vol-up" aria-label="Volume up"><b>＋</b><span>VOL</span></button>
       <div class="veloraCcAnchor"><button type="button" data-v15-control="cc" aria-label="Subtitles and closed captions" aria-controls="veloraCcMenu" aria-expanded="false" aria-pressed="false"><b>CC</b><span>SUBS</span></button><div id="veloraCcMenu" class="veloraCcMenu" role="group" aria-label="Subtitle languages" hidden></div></div>
+      <button type="button" id="veloraCast" aria-label="Cast to TV" title="Cast to TV"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8V4h20v16H11M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01"/></svg><span>CAST</span></button>
       <button type="button" data-v15-control="fullscreen" aria-label="Full screen"><b>⛶</b><span>FULL</span></button>
     </div>`;
   }
