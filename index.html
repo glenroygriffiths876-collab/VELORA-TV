@@ -201,6 +201,53 @@ document.addEventListener('playing',function(e){
    if(key!==lastCastKey)await googleCast(v);
  }).catch(function(){help('The selected channel could not be sent to your TV. Your previous TV channel may still be playing.');});
 },true);
+// Route explicit channel selections directly to the receiver, independent of local playing events.
+const localSelect=selectChannel;
+let remoteGeneration=0;
+selectChannel=async function(id,autoplay=true){
+ const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();
+ if(!castActive||!session)return localSelect(id,autoplay);
+ const channel=filteredChannels().find(c=>c.id===id);
+ if(!channel)return;
+ const generation=++remoteGeneration;
+ const urls=v7LiveCandidates(channel).map(raw=>{try{return new URL(raw,location.href)}catch{return null}}).filter(u=>u&&u.protocol==='https:'&&!u.username&&!u.password);
+ if(!urls.length){toast('This channel cannot be cast directly.');return;}
+ castQueue=castQueue.catch(()=>{}).then(async()=>{
+  if(generation!==remoteGeneration||!castActive)return;
+  for(const u of urls.slice(0,5)){
+   if(generation!==remoteGeneration||!castActive)return;
+   try{
+    const media=new chrome.cast.media.MediaInfo(u.href,/\.mp4(?:[?#]|$)/i.test(u.href)?'video/mp4':'application/x-mpegURL');
+    media.streamType=chrome.cast.media.StreamType.LIVE;
+    media.metadata=new chrome.cast.media.GenericMediaMetadata();media.metadata.title=channel.name;
+    const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
+    await session.loadMedia(request);
+    if(generation!==remoteGeneration||!castActive)return;
+    state.currentChannel=channel;lastCastKey=channel.id+'|'+u.href;
+    const v=document.getElementById('inlineLive');if(v)v.pause();
+    const t=document.getElementById('nowChannel');if(t)t.textContent=channel.name;
+    const p=document.getElementById('nowProgram');if(p)p.textContent='Playing on your TV';
+    window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return;
+   }catch(e){}
+  }
+  toast('This channel could not be loaded on your TV.');
+ });
+ return castQueue;
+};
+window.addEventListener('click',function(e){
+ if(!castActive)return;
+ const ctl=e.target.closest?.('[data-v15-control]');if(!ctl)return;
+ const action=ctl.dataset.v15Control;
+ if(!['play','mute','vol-up','vol-down'].includes(action))return;
+ const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();if(!session)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const player=new cast.framework.RemotePlayer(),controller=new cast.framework.RemotePlayerController(player);
+ try{
+ if(action==='play')controller.playOrPause();
+ else if(action==='mute')controller.muteOrUnmute();
+ else {player.volumeLevel=Math.max(0,Math.min(1,player.volumeLevel+(action==='vol-up'?.1:-.1)));controller.setVolumeLevel();}
+ }catch(err){toast('TV control unavailable.');}
+},true);
 function help(message){
  var old=document.getElementById('veloraCastHelp');if(old)old.remove();
  var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,420px);padding:22px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white;z-index:9999';
@@ -212,7 +259,7 @@ function help(message){
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
  var v=document.getElementById('inlineLive');
- if(castActive&&window.cast?.framework){castActive=false;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(v)v.play().catch(()=>{});return;}
+ if(castActive&&window.cast?.framework){castActive=false;remoteGeneration++;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
  if(v&&window.cast?.framework&&window.chrome?.cast?.isAvailable&&castUrl(v)){googleCast(v).catch(function(){help('Google Cast could not connect or load this channel. Try device screen mirroring.');});return;}
  if(v&&typeof v.webkitShowPlaybackTargetPicker==='function'){try{v.webkitShowPlaybackTargetPicker();return}catch(err){}}
  if(v&&v.remote&&typeof v.remote.prompt==='function'&&v.currentSrc&&!/^blob:/.test(v.currentSrc)){
