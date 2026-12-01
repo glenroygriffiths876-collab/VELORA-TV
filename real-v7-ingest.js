@@ -802,7 +802,10 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   v.oncanplay=confirmVideo;
 
   try{
-    if(window.Hls&&Hls.isSupported()&&(/\.m3u8(?:$|\?)/i.test(url)||url.includes('/api/public/'))){
+    const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const nativeAppleHls=appleMobile&&!!v.canPlayType('application/vnd.apple.mpegurl')&&/\.m3u8(?:$|[?#])/i.test(url);
+    if(appleMobile)v.setAttribute('x-webkit-airplay','allow');
+    if(!nativeAppleHls&&window.Hls&&Hls.isSupported()&&(/\.m3u8(?:$|\?)/i.test(url)||url.includes('/api/public/'))){
       state.hls=new Hls({
         enableWorker:true,
         lowLatencyMode:true,
