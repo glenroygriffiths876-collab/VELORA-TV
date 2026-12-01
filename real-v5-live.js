@@ -18,7 +18,8 @@ renderLive = function(){
     </div><div class="sourceGuide" id="guideBody"></div></div></div>
   </div>`;
   drawChannelList(); drawGuide();
-  if(liveChannels[0]&&document.getElementById('view-live')?.classList.contains('active'))selectChannel(liveChannels[0].id,true);
+  const startupChannel=liveChannels.find(c=>typeof v7IsTVJ==='function'&&v7IsTVJ(c))||liveChannels[0];
+  if(startupChannel&&document.getElementById('view-live')?.classList.contains('active'))selectChannel(startupChannel.id,true);
 };
 
 drawChannelList = function(q=''){
