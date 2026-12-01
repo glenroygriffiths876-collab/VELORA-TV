@@ -177,6 +177,16 @@ function castUrl(v){
  try{var raw=(state.hls&&state.hls.url)||v.currentSrc;var u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch(e){return null;}
 }
 let castActive=false, lastCastKey='', castQueue=Promise.resolve();
+async function confirmTVPlayback(session){
+ const deadline=Date.now()+12000;
+ while(Date.now()<deadline){
+  const m=session.getMediaSession();
+  if(m?.playerState==='PLAYING')return;
+  if(m?.playerState==='IDLE'&&m.idleReason==='ERROR')throw Error('Receiver rejected stream');
+  await new Promise(resolve=>setTimeout(resolve,350));
+ }
+ throw Error('TV playback did not start');
+}
 async function googleCast(v){
  var ctx=cast.framework.CastContext.getInstance();
  if(!ctx.getCurrentSession())await ctx.requestSession();
@@ -189,7 +199,16 @@ async function googleCast(v){
  media.metadata.title=document.getElementById('nowChannel')?.textContent||'Velora Live TV';
  
  var key=String(state.currentChannel?.id||'')+'|'+url;
- await session.loadMedia(new chrome.cast.media.LoadRequest(media));
+ try{
+ const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
+ await session.loadMedia(request);
+ await confirmTVPlayback(session);
+ }catch(err){
+ if(!state.currentChannel)throw err;
+ castActive=true;
+ try{await selectChannel(state.currentChannel.id,true);if(!lastCastKey)throw err;return;}
+ catch(failure){castActive=false;lastCastKey='';ctx.endCurrentSession(true);v.play().catch(()=>{});throw failure;}
+ }
  castActive=true;lastCastKey=key;
  v.pause();
  var button=document.getElementById('veloraCast');if(button){button.setAttribute('aria-pressed','true');button.title='Casting to TV — press to disconnect';}
@@ -233,6 +252,7 @@ selectChannel=async function(id,autoplay=true){
     media.metadata=new chrome.cast.media.GenericMediaMetadata();media.metadata.title=channel.name;
     const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
     await session.loadMedia(request);
+    await confirmTVPlayback(session);
     if(generation!==remoteGeneration||!castActive)return false;
     const mediaSession=session.getMediaSession();
     if(mediaSession&&mediaSession.playerState==='IDLE'&&mediaSession.idleReason==='ERROR')continue;
@@ -241,7 +261,7 @@ selectChannel=async function(id,autoplay=true){
     const v=document.getElementById('inlineLive');if(v)v.pause();
     const t=document.getElementById('nowChannel');if(t)t.textContent=channel.name;
     const p=document.getElementById('nowProgram');if(p)p.textContent='Playing on your TV';
-    window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return true;
+    const b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','true');b.title='Casting to TV — press to disconnect';}window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return true;
    }catch(e){}
   }
   return false;
@@ -254,6 +274,8 @@ selectChannel=async function(id,autoplay=true){
   if(generation!==remoteGeneration||!castActive)return;
   if(status)status.textContent='Unable to cast '+channel.name+' — choose another channel or retry.';
   toast('This channel could not be loaded on your TV.');
+  if(!lastCastKey){castActive=false;window.cast?.framework?.CastContext.getInstance().endCurrentSession(true);document.getElementById('inlineLive')?.play().catch(()=>{});}
+
  });
  return castQueue;
 };
@@ -318,7 +340,7 @@ function help(message){
  var old=document.getElementById('veloraCastHelp');if(old)old.remove();
  var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,380px);padding:24px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white';
  var h=document.createElement('h2');h.textContent='Cast to TV';d.appendChild(h);
- var p=document.createElement('p');p.textContent='No compatible TV connection available. Connect both devices to the same Wi-Fi and try again. You can also use your phone’s built-in screen mirroring.';d.appendChild(p);
+ var p=document.createElement('p');p.textContent=message||'No compatible TV connection available. Connect both devices to the same Wi-Fi and try again.';d.appendChild(p);
  var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d);d.showModal();
 }
 document.addEventListener('click',function(e){
