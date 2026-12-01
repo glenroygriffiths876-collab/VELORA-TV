@@ -392,8 +392,30 @@ const PUBLIC_BOOTSTRAP_FEEDS=[
   {id:'public_kids',name:'Public Kids Channels',playlistUrl:'https://iptv-org.github.io/iptv/categories/kids.m3u',territory:'WORLD',priority:40,refreshMinutes:1440}
 ];
 
+
+// Restrict public directory imports by exact stream URL from language-specific
+// upstream playlists. Keep the previous catalogue if either language feed fails.
+let publicLanguageURLs=null, publicLanguageAt=0, publicLanguagePending=null;
+async function allowedPublicLanguageURLs(){
+  if(publicLanguageURLs && Date.now()-publicLanguageAt<6*3600000)return publicLanguageURLs;
+  if(publicLanguagePending)return publicLanguagePending;
+  publicLanguagePending=(async()=>{
+    const bodies=await Promise.all(['eng','spa'].map(lang=>fetchText('https://iptv-org.github.io/iptv/languages/'+lang+'.m3u')));
+    const sets=bodies.map(body=>body.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^https?:\/\//i.test(x)));
+    if(sets.some(x=>!x.length))throw new Error('Empty language playlist; retaining existing catalogue');
+    publicLanguageURLs=new Set(sets.flat());publicLanguageAt=Date.now();
+    return publicLanguageURLs;
+  })();
+  try{return await publicLanguagePending}finally{publicLanguagePending=null}
+}
+
 async function bootstrapPublicFeeds(){
   if(process.env.VELORA_PUBLIC_FEEDS==='0')return;
+  const allowed=await allowedPublicLanguageURLs();
+  const publicIds=new Set(PUBLIC_BOOTSTRAP_FEEDS.map(x=>x.id));
+  db.channels=db.channels.filter(ch=>!publicIds.has(ch.sourceId)||allowed.has(ch.upstreamUrl));
+  for(const ch of db.channels){ch.sources=(ch.sources||[]).filter(src=>!publicIds.has(src.providerId)||allowed.has(src.upstreamUrl));}
+  saveDB();
   for(const cfg of PUBLIC_BOOTSTRAP_FEEDS){
     let provider=db.providers.find(p=>p.id===cfg.id);
     if(!provider){
@@ -949,8 +971,8 @@ async function relayPublicUrl(req,res,target){
 
 
 const PUBLIC_DISCOVERY_INDEXES=[
-  {name:'IPTV-org',url:'https://iptv-org.github.io/iptv/index.m3u'},
-  {name:'Free-TV/IPTV',url:'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'}
+  {name:'IPTV-org English',url:'https://iptv-org.github.io/iptv/languages/eng.m3u'},
+  {name:'IPTV-org Spanish',url:'https://iptv-org.github.io/iptv/languages/spa.m3u'}
 ];
 
 let PUBLIC_INDEX_CACHE={at:0,text:''};
@@ -1143,7 +1165,8 @@ function parseM3U(textBody,provider){
 }
 async function syncM3U(provider){
   const secret=revealSecret(provider.secret),body=await fetchText(secret.playlistUrl);
-  const channels=parseM3U(body,provider);mergeChannels(provider,channels);
+  const allowed=PUBLIC_BOOTSTRAP_FEEDS.some(x=>x.id===provider.id)?await allowedPublicLanguageURLs():null;
+  const channels=parseM3U(body,provider).filter(ch=>!allowed||allowed.has(ch.upstreamUrl));mergeChannels(provider,channels);
   provider.lastSync=new Date().toISOString();provider.status='active';provider.lastError=null;provider.counts={channels:channels.length,movies:0,series:0};
   db.stats.syncs=(db.stats.syncs||0)+1;db.stats.lastSync=provider.lastSync;saveDB();
   return {channels,catalog:[]};
