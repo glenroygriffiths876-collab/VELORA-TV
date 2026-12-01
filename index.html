@@ -357,5 +357,32 @@ document.addEventListener('click',function(e){
 })();
 </script>
 <script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<style>
+#app .mobileNav,#app .mainnav,#app .topActions,.installAppBtn{display:none!important}
+#app{padding-bottom:0!important}#app > .bcBuildCredit{margin-bottom:85px}
+#bcVeloraFloat{position:fixed;inset:auto 14px max(16px,env(safe-area-inset-bottom)) 14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;z-index:90}
+#bcVeloraFloat button,#bcVeloraFloat a{pointer-events:auto;color:white;background:#182238;border:1px solid #64759a;border-radius:24px;padding:12px 16px;font:600 14px system-ui;text-decoration:none}
+#bcVeloraFloat img{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle}
+#bcVeloraFloat .giaBtn{padding:5px 10px}
+#bcVeloraPanel{position:fixed;bottom:85px;right:14px;width:min(340px,calc(100vw - 28px));background:#151c2a;color:white;border:1px solid #64759a;border-radius:18px;padding:16px;z-index:91;box-sizing:border-box}
+#bcVeloraPanel input{width:100%;box-sizing:border-box;padding:10px;color:white;background:#090e18;border:1px solid #64759a;border-radius:8px}
+#bcVeloraPanel button{padding:9px;background:#293957;color:white;border:0;border-radius:8px}
+#bcVeloraPanel a{display:block;color:#c5d7ff;padding:9px}
+</style>
+<script>
+(()=>{if(new URLSearchParams(location.search).get('tv')==='1')return;
+const prior=showView;showView=function(name,...args){return prior.call(this,['search','mylist','settings','discover','home'].includes(name)?'live':name,...args)};
+const root=document.createElement('div');root.id='bcVeloraFloat';root.innerHTML='<button id="bcMore" aria-expanded="false">••• More</button><button class="giaBtn" id="bcGia" aria-expanded="false">Ask Gia <img src="https://beginningconcepts.org/assets/gia-avatar.jpg" alt=""></button>';document.body.append(root);
+const panel=document.createElement('section');panel.id='bcVeloraPanel';panel.hidden=true;document.body.append(panel);
+function close(){panel.hidden=true;root.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function open(mode){if(!panel.hidden&&panel.dataset.mode===mode){close();return}close();panel.dataset.mode=mode;panel.hidden=false;document.getElementById(mode==='gia'?'bcGia':'bcMore').setAttribute('aria-expanded','true');
+if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a><button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
+else{panel.innerHTML='<button data-close>Close</button><h3>Gia · Velora guide</h3><p id="bcReply" aria-live="polite">Hello! Ask me about finding channels, casting or playback.</p><form><input aria-label="Ask Gia" placeholder="Ask about Velora…" required><button type="submit">Send</button></form>';panel.querySelector('form').onsubmit=e=>{e.preventDefault();const q=panel.querySelector('input').value;panel.querySelector('#bcReply').textContent=/cast|television|connect|tv mode/i.test(q)?'Connect your phone and TV to the same Wi-Fi, select a channel and press the Cast icon. You can also open Watch on TV from More.':/search|find|channel|sport|news/i.test(q)?'Use the channel search and category filters on the Live TV page. Select a channel to start watching.':/play|buffer|error|sound/i.test(q)?'Check your internet connection, try another channel and retry the original channel. Some broadcasters may be unavailable.':/kid|parent/i.test(q)?'Use Switch Kids profile in More to access the existing Kids profile.':'I can help with channel search, casting, playback and Kids profiles. For other questions use WhatsApp support in More.';panel.querySelector('input').value=''};}
+panel.querySelector('[data-close]').onclick=close}
+root.querySelector('#bcMore').onclick=()=>open('more');root.querySelector('#bcGia').onclick=()=>open('gia');
+function sync(){const hide=!!document.fullscreenElement||!document.getElementById('app')||document.getElementById('app').classList.contains('hidden')||document.getElementById('playerOverlay')?.getAttribute('aria-hidden')==='false';root.hidden=hide;root.style.display=hide?'none':'flex';if(hide)close()}
+document.addEventListener('fullscreenchange',sync);new MutationObserver(sync).observe(document.getElementById('app'),{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe(document.getElementById('playerOverlay'),{attributes:true,attributeFilter:['aria-hidden']});sync();
+})();
+</script>
 </body>
 </html>
