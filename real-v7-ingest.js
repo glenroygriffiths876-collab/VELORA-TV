@@ -618,9 +618,10 @@ function v7ResetInline(){
 function v7ShowLiveStatus(c,title,message,busy=false){
   const panel=document.getElementById('officialWatchPanel');if(!panel)return;
   panel.classList.remove('hidden');
-  panel.innerHTML=`<div class="v7LiveState ${busy?'busy':''}">
-    <div class="channelMonogram big">${esc(c.short||'TV')}</div>
-    <span class="officialPill">${v7IsPublicDirectoryItem(c)?'VELORA LIVE':'LIVE SOURCE'}</span>
+  panel.innerHTML=`<div class="v7LiveState ${busy?'busy':''}" style="position:relative;isolation:isolate;box-sizing:border-box;width:100%;height:100%;min-height:0;padding:12px;justify-content:flex-end;overflow:hidden;background:#102c42">
+    <img src="./Screenshot_20261201_042612_WhatsApp.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-2">
+    <div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent 55%);z-index:-1"></div>
+    
     <h2>${esc(title||c.name)}</h2><p>${esc(message||'Finding live source…')}</p>
     ${busy?'<div class="v7MiniSpinner"></div>':'<button class="primary" type="button" id="veloraRetrySelectedChannel">Retry this channel ↻</button><button class="ghost v7ChooseAnother" id="v7ChooseAnotherChannel">Choose another channel</button>'}
   </div>`;
