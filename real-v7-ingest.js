@@ -626,6 +626,7 @@ function v7ShowLiveStatus(c,title,message,busy=false){
     
     <h2>${esc(title||c.name)}</h2><p>${esc(message||'Finding live source…')}</p>
     ${busy?'<div class="v7MiniSpinner"></div>':'<button class="primary" type="button" id="veloraRetrySelectedChannel">Retry this channel ↻</button><button class="ghost v7ChooseAnother" id="v7ChooseAnotherChannel">Choose another channel</button>'}
+    ${!busy&&window.veloraTVReport?'<button type="button" data-tv-report>Report this problem</button>':''}
   </div>`;
 }
 const V7_SEARCH_ATTEMPTS=new Map();

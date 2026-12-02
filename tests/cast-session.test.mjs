@@ -59,7 +59,7 @@ test('playing-event retry recovers from a failed candidate on the existing Cast 
 
 test('ordinary visits and existing pilot links initialise the improved sender, with explicit legacy rollback',()=>{
  const baseline=html.match(/<script>\s*(\/\/ Existing sender[\s\S]*?)<\/script>/)[1];
- assert.match(html,/<script src="cast-preview\.js\?v=5"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
+ assert.match(html,/<script src="cast-preview\.js\?v=6"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
  for(const search of ["","?castPreview=1","?tv=1","?castMode=legacy"]){
   const env={URLSearchParams,location:{search},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
   vm.runInNewContext(baseline,env);const old=env.window.__onGCastApiAvailable;
