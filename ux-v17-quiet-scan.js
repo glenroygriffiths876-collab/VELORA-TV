@@ -162,7 +162,7 @@
   window.veloraTuneWorkingChannel=(delta=1,preferredId='')=>{
     clearTimeout(failoverTimer);
     const {byId}=catalog();
-    const onScreen=state.currentChannel;
+    const onScreen=window.veloraPendingCastChannel?.()||state.currentChannel;
     if(preferredId) {
       pendingNext=null;
       const requested=byId.get(preferredId);
