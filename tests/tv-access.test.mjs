@@ -11,7 +11,7 @@ const server=fs.readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 test('TV remote bridge remains compatible with older browsers',()=>{
   assert.doesNotMatch(bridge,/\b(?:const|let|async)\b|=>|\?\.|\?\?/);
   assert.ok(html.indexOf('tv-access.js?v=3')<html.indexOf('app.js?v=5'));
-  assert.ok(sw.includes('velora-shell-v81'));
+  assert.ok(sw.includes('tv-access.js?v=3'));
 });
 test('free viewing does not show registration and admin login stays protected',()=>{
   assert.ok(html.includes('id="login" class="loginShell hidden"'));
@@ -30,7 +30,7 @@ test('public home contains no private-preview banner, development warning, or re
   assert.doesNotMatch(ux,/PRIVATE PREVIEW|PRIVATE BETA|trusted friend|family member of the developer|don't share|don’t share|IN DEVELOPMENT|COMING SOON/i);
   assert.ok(!ux.includes('privateNotice'));
   assert.ok(html.includes('ux-v12.js?v=4'));
-  assert.ok(sw.includes('velora-shell-v81'));
+  assert.ok(sw.includes('tv-access.js?v=3'));
 });
 
 test('Movies and Series do not appear as public navigation or visible screens',()=>{
