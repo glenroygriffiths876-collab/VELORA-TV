@@ -78,7 +78,7 @@ async function googleCast(v){
  media.streamType=chrome.cast.media.StreamType.LIVE;
  media.metadata=new chrome.cast.media.GenericMediaMetadata();
  media.metadata.title=document.getElementById('nowChannel')?.textContent||'Velora Live TV';
- 
+
  var key=String(state.currentChannel?.id||'')+'|'+url;
  try{
  const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
@@ -110,7 +110,7 @@ document.addEventListener('playing',function(e){
 // Route explicit channel selections directly to the receiver, independent of local playing events.
 const localSelect=selectChannel;
 let remoteGeneration=0;
-selectChannel=async function(id,autoplay=true,preferredUrl=null){
+selectChannel=async function(id,autoplay=true,preferredUrl=null,skipUrl=null){
  const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();
  if(!castActive||!session)return localSelect(id,autoplay);
  const channel=filteredChannels().find(c=>c.id===id);
@@ -120,7 +120,7 @@ selectChannel=async function(id,autoplay=true,preferredUrl=null){
  const status=document.getElementById('nowProgram');if(status)status.textContent='Finding TV stream for '+channel.name+'…';
  castQueue=castQueue.catch(()=>{}).then(async()=>{
   if(generation!==remoteGeneration||!castActive||castContext.getCurrentSession()!==session)return;
-  const tried=new Set();
+  const tried=new Set(skipUrl?[skipUrl]:[]);
   async function attempt(candidates){
   for(const href of candidates){
    if(tried.has(href))continue;tried.add(href);
@@ -175,49 +175,6 @@ window.addEventListener('click',function(e){
  else {player.volumeLevel=Math.max(0,Math.min(1,player.volumeLevel+(action==='vol-up'?.1:-.1)));controller.setVolumeLevel();}
  }catch(err){toast('TV control unavailable.');}
 },true);
-let pair=null, pairTimer=null;
-async function pairRequest(action,data={}){
- const response=await fetch('/api/connect/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
- const result=await response.json();if(!response.ok)throw Error(result.error||'Connection failed');return result;
-}
-function pairDialog(tv){
- const d=document.createElement('dialog');d.style.cssText='width:min(90vw,420px);padding:24px;border-radius:16px;background:#141b29;color:white;border:1px solid #526079';
- const h=document.createElement('h2');h.textContent=tv?'Link your phone':'Link with TV code';d.appendChild(h);
- const status=document.createElement('p');d.appendChild(status);
- const close=document.createElement('button');close.textContent='Close';close.onclick=()=>d.remove();
- if(tv){
- status.textContent='Creating code…';
- pairRequest('create').then(result=>{
- pair={...result,tv:true,after:0};status.textContent='Enter this code on your phone: '+result.code;
- clearTimeout(pairTimer);
- async function poll(){
- if(!pair?.tv)return;
- try{const r=await pairRequest('poll',pair);if(r.paired)status.textContent='Phone connected. You can close this window.';
- for(const cmd of r.commands){pair.after=cmd.seq;if(cmd.action==='channel')localSelect(cmd.id,true);else document.querySelector('[data-v15-control="'+cmd.action+'"]')?.click();}
- pairTimer=setTimeout(poll,r.paired?1500:3000);
- }catch(e){status.textContent='Connection ended. Create a new code.';pair=null;}
- }poll();
- }).catch(e=>status.textContent=e.message);
- }else{
- const input=document.createElement('input');input.placeholder='6-digit TV code';input.inputMode='numeric';input.maxLength=6;d.appendChild(input);
- const join=document.createElement('button');join.textContent='Connect';join.onclick=async()=>{try{const code=input.value.trim();if(!/^\d{6}$/.test(code))throw Error('Enter six digits');const result=await pairRequest('join',{code});pair={code,token:result.token,tv:false};d.remove();toast('TV connected');if(state.currentChannel)await selectChannel(state.currentChannel.id,true);}catch(e){status.textContent=e.message}};d.appendChild(join);
- }
- d.appendChild(close);document.body.appendChild(d);d.showModal?d.showModal():d.setAttribute('open','');
-}
-const castSelect=selectChannel;
-selectChannel=async function(id,autoplay=true,preferredUrl=null){
- if(pair&&!pair.tv){try{await pairRequest('command',{...pair,action:'channel',id});const c=filteredChannels().find(c=>c.id===id);if(c){state.currentChannel=c;const t=document.getElementById('nowChannel');if(t)t.textContent=c.name;window.veloraInstantGuide?.refresh();}document.getElementById('inlineLive')?.pause();}catch(e){toast(e.message)}return;}
- return castSelect(id,autoplay,preferredUrl);
-};
-window.addEventListener('click',function(e){
- if(!pair||pair.tv)return;
- const ctl=e.target.closest?.('[data-v15-control]');const action=ctl?.dataset.v15Control;
- if(!['play','mute','vol-up','vol-down'].includes(action))return;
- e.preventDefault();e.stopImmediatePropagation();pairRequest('command',{...pair,action}).catch(e=>toast(e.message));
-},true);
-document.addEventListener('click',function(e){
- if(e.target.closest('#veloraPair')){e.preventDefault();if(pair){const old=pair;pair=null;clearTimeout(pairTimer);pairRequest('close',old).catch(()=>{});toast('TV disconnected');}else pairDialog(new URLSearchParams(location.search).get('tv')==='1'||window.__VELORA_TV__===true);}
-});
 document.addEventListener('click',e=>{
  if(!e.target.closest('#bcCastReport'))return;
  help(diagnostic());
@@ -231,13 +188,19 @@ function help(message){
   const share=document.createElement('button');share.textContent=navigator.share?'Share report':'Copy report';
   share.onclick=async()=>{try{if(navigator.share)await navigator.share({text:message});else await navigator.clipboard.writeText(message)}catch(err){if(err.name!=='AbortError')share.textContent='Select the report text to copy it';}};
   d.appendChild(share);
+  const session=castContext?.getCurrentSession();
+  const currentUrl=session?.getMediaSession()?.media?.contentId;
+  if(castActive&&currentUrl&&state.currentChannel){
+   const retry=document.createElement('button');retry.textContent='Try another TV stream';
+   retry.onclick=()=>{d.close();d.remove();selectChannel(state.currentChannel.id,true,null,currentUrl).catch(recordError);};
+   d.appendChild(retry);
+  }
  }
  var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);const hint=document.createElement('p');hint.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'If AirPlay sends audio only, use Screen Mirroring from iPhone Control Centre with an AirPlay-compatible TV.':'For Samsung TVs without Chromecast, use Smart View from your phone Quick Settings if available.';d.appendChild(hint);document.body.appendChild(d);d.showModal();
 }
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
  var v=document.getElementById('inlineLive');
- if(pair&&!pair.tv){const old=pair;pair=null;pairRequest('close',old).catch(()=>{});toast('TV disconnected');if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
  if(castActive&&window.cast?.framework){castActive=false;remoteGeneration++;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if(v&&appleMobile&&typeof v.webkitShowPlaybackTargetPicker==='function'&&!castContext?.getCurrentSession()){
