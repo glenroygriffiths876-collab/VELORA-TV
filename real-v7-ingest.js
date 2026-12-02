@@ -717,6 +717,8 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   const v=document.getElementById('inlineLive'),panel=document.getElementById('officialWatchPanel');
   if(!v)return;
   let settled=false;
+  let confirmed=false;
+  let cancelled=false;
   let timeout=null;
   let frameTimer=null;
   let verifyStarted=false;
@@ -752,7 +754,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
     clearTimeout(frameTimer);
     if(videoFrameId!==null)try{v.cancelVideoFrameCallback?.(videoFrameId)}catch{}
   };
-  window.veloraCancelLiveAttempt=()=>{settled=true;cleanupTimers()};
+  window.veloraCancelLiveAttempt=()=>{cancelled=true;settled=true;cleanupTimers()};
   const confirmVideo=()=>{
     if(settled||token!==V7_SELECTION_TOKEN||verifyStarted)return;
     verifyStarted=true;
@@ -760,7 +762,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
     const goodFrame=()=>{
       if(settled||token!==V7_SELECTION_TOKEN)return;
       if((v.videoWidth||0)>0&&(v.videoHeight||0)>0&&v.readyState>=2&&!v.paused&&v.currentTime>0.1){
-        settled=true;cleanupTimers();
+        confirmed=true;settled=true;cleanupTimers();
         v.classList.remove('hidden');
         if(panel)panel.classList.add('hidden');
         V7_SESSION_FAILED_IDS.delete(c.id);
@@ -784,7 +786,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
           if(settled||token!==V7_SELECTION_TOKEN)return;
           frameSeen=true;
           if((v.videoWidth||0)>0&&(v.videoHeight||0)>0){
-            settled=true;cleanupTimers();
+            confirmed=true;settled=true;cleanupTimers();
             v.classList.remove('hidden');
             if(panel)panel.classList.add('hidden');
             V7_SESSION_FAILED_IDS.delete(c.id);
@@ -802,14 +804,16 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
       frameTimer=setTimeout(goodFrame,1800);
     }
   };
-  const fail=()=>{
-    if(settled||token!==V7_SELECTION_TOKEN)return;
+  const fail=(reason='no-compatible-video')=>{
+    if(cancelled||token!==V7_SELECTION_TOKEN)return;
+    if(settled&&!(confirmed&&reason==='wireless-playback-error'))return;
+    confirmed=false;
     settled=true;cleanupTimers();
     if(state.hls){try{state.hls.destroy()}catch{}state.hls=null}
     try{v.pause();v.removeAttribute('src');v.load()}catch{}
-    v7ReportPlayback(c,url,false,'no-compatible-video');
+    v7ReportPlayback(c,url,false,reason);
     if(index+1<urls.length){
-      setTimeout(()=>v7PlayLiveDirect(c,urls,autoplay,index+1,token),100);
+      setTimeout(()=>{if(!cancelled)v7PlayLiveDirect(c,urls,autoplay,index+1,token)},100);
     }else if(v7TryNativePlayer(c,urls,token)){
       return;
     }else{
@@ -821,7 +825,11 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   timeout=setTimeout(checkLocalPicture,url.includes('/api/public/compatible/')?25000:15000);
   // Keep the video renderable beneath the loading overlay for frame callbacks.
   v.classList.remove('hidden');
-  v.onerror=fail;
+  v.onerror=()=>{
+    if(v.error?.code===1)return; // User or browser aborted the request.
+    const terminalWirelessError=wireless()&&[2,3,4].includes(v.error?.code);
+    fail(terminalWirelessError?'wireless-playback-error':'no-compatible-video');
+  };
   v.onloadedmetadata=confirmVideo;
   v.onloadeddata=confirmVideo;
   v.oncanplay=confirmVideo;
