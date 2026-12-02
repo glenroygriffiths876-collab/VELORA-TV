@@ -722,7 +722,32 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   let verifyStarted=false;
   let videoFrameId=null;
 
+  let watchingRoute=false;
+  const wireless=()=>v.webkitCurrentPlaybackTargetIsWireless||v.remote?.state==='connected';
+  const routeChanged=()=>{
+    if(settled||token!==V7_SELECTION_TOKEN||wireless())return;
+    cleanupTimers();
+    verifyStarted=false;
+    timeout=setTimeout(checkLocalPicture,15000);
+    if(v.readyState>=2)confirmVideo();
+  };
+  const checkLocalPicture=()=>{
+    if(settled||token!==V7_SELECTION_TOKEN)return;
+    if(!wireless()){fail();return}
+    // A remote route may stop sending decoded frames to the phone.
+    // Resume local verification when the route ends. Media errors still fail.
+    if(!watchingRoute){
+      watchingRoute=true;
+      v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',routeChanged);
+      v.remote?.addEventListener('disconnect',routeChanged);
+    }
+  };
   const cleanupTimers=()=>{
+    if(watchingRoute){
+      watchingRoute=false;
+      v.removeEventListener('webkitcurrentplaybacktargetiswirelesschanged',routeChanged);
+      v.remote?.removeEventListener('disconnect',routeChanged);
+    }
     clearTimeout(timeout);
     clearTimeout(frameTimer);
     if(videoFrameId!==null)try{v.cancelVideoFrameCallback?.(videoFrameId)}catch{}
@@ -772,7 +797,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
       }catch{}
       // A metadata dimension is not proof of a decoded picture. Devices with
       // requestVideoFrameCallback must actually deliver a video frame.
-      frameTimer=setTimeout(()=>{if(!frameSeen)fail('no-decoded-video-frame')},9200);
+      frameTimer=setTimeout(()=>{if(!frameSeen)checkLocalPicture()},9200);
     }else{
       frameTimer=setTimeout(goodFrame,1800);
     }
@@ -793,7 +818,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   };
 
   // Begin immediately; a saved success must not get a shorter decode deadline.
-  timeout=setTimeout(fail,url.includes('/api/public/compatible/')?25000:15000);
+  timeout=setTimeout(checkLocalPicture,url.includes('/api/public/compatible/')?25000:15000);
   // Keep the video renderable beneath the loading overlay for frame callbacks.
   v.classList.remove('hidden');
   v.onerror=fail;

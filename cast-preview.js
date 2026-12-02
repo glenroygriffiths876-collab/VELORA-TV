@@ -53,7 +53,7 @@ function diagnostic(){
   'Remote Playback API: '+Boolean(v?.remote?.prompt),'Cast session: '+Boolean(session),'Receiver player state: '+(media?.playerState||'Unknown'),
   'AirPlay wireless target active: '+(v?.webkitCurrentPlaybackTargetIsWireless??'Unknown'),'Remote connection: '+(v?.remote?.state||'Unknown'),
   'Media type: '+(media?.media?.contentType||(/\.m3u8(?:[?#]|$)/i.test(url)?'HLS':'Unknown')),
-  'Receiver audio/video output: requires viewer confirmation','Last load error: '+receiverError].join('\n');
+  'Phone video: '+(v?.videoWidth&&v?.videoHeight?v.videoWidth+' × '+v.videoHeight:'Dimensions unavailable'),'Receiver audio/video output: requires viewer confirmation','Last load error: '+receiverError].join('\n');
 }
 async function confirmTVPlayback(session,url,current=()=>true){
  const deadline=Date.now()+12000;
@@ -175,6 +175,32 @@ window.addEventListener('click',function(e){
  else {player.volumeLevel=Math.max(0,Math.min(1,player.volumeLevel+(action==='vol-up'?.1:-.1)));controller.setVolumeLevel();}
  }catch(err){toast('TV control unavailable.');}
 },true);
+function wirelessVideoActive(video){
+ return Boolean(video&&(video.webkitCurrentPlaybackTargetIsWireless||video.remote?.state==='connected'));
+}
+function retryTVPicture(){
+ const channel=state.currentChannel;
+ const video=document.getElementById('inlineLive');
+ const session=castActive&&castContext?.getCurrentSession();
+ const remoteUrl=session?.getMediaSession?.()?.media?.contentId;
+ if(channel&&remoteUrl){
+  selectChannel(channel.id,true,null,remoteUrl).catch(recordError);
+  return;
+ }
+ if(channel&&wirelessVideoActive(video)){
+  const current=castUrl(video);
+  const alternatives=[...new Set(v7LiveCandidates(channel).map(receiverUrl))].filter(url=>url&&url!==current);
+  if(alternatives.length){
+   v7PlayLiveDirect(channel,alternatives,true,0,++V7_SELECTION_TOKEN);
+   toast('Trying another source. If the TV disconnects, tap Cast again.');
+   return;
+  }
+ }
+ help('Check whether the channel shows a moving picture on your phone. If it does, select the television as the video destination. If the TV still plays only sound, open More → Casting report and share it with the TV or stick model.');
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#bcPictureRetry'))retryTVPicture();
+});
 document.addEventListener('click',e=>{
  if(!e.target.closest('#bcCastReport'))return;
  help(diagnostic());
