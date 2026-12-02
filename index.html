@@ -96,7 +96,7 @@
     <button data-view="mylist">♡ My List</button>
     <button data-view="settings">⚙ Settings</button>
     <button data-view="admin" id="adminMenuBtn" class="hidden">▦ Admin / Feed</button>
-    <button id="veloraPair" hidden style="display:none">Link phone</button><script>if(/[?&]tv=1(?:&|$)/.test(location.search)){var linkPhone=document.getElementById('veloraPair');linkPhone.hidden=false;linkPhone.style.display='inline-block';}</script>
+    <button id="veloraPair" hidden style="display:none">Link phone</button>
     <a class="tvLiteEntry" href="./?tv=1">Watch on TV ›</a>
     <a class="tvLiteEntry" href="https://beginningconcepts.org/">Install Beginning Concepts for Live TV and more ›</a>
     <button id="signOut" class="hidden">⇥ Sign out</button>
@@ -358,7 +358,7 @@ function help(message){
  var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,380px);padding:24px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white';
  var h=document.createElement('h2');h.textContent='Cast to TV';d.appendChild(h);
  var p=document.createElement('p');p.textContent=message||'No compatible TV connection available. Connect both devices to the same Wi-Fi and try again.';d.appendChild(p);
- var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);const alt=document.createElement('button');alt.textContent='Connect using TV browser';alt.style.cssText='display:block;margin-top:12px';alt.onclick=()=>{d.remove();pairDialog(false)};d.appendChild(alt);const hint=document.createElement('p');hint.textContent='On your TV browser open velora.beginningconcepts.org/?tv=1 and select Link phone. Enter the displayed code here.';d.appendChild(hint);document.body.appendChild(d);d.showModal();
+ var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);const hint=document.createElement('p');hint.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'If AirPlay sends audio only, use Screen Mirroring from iPhone Control Centre with an AirPlay-compatible TV.':'For Samsung TVs without Chromecast, use Smart View from your phone Quick Settings if available.';d.appendChild(hint);document.body.appendChild(d);d.showModal();
 }
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
@@ -400,7 +400,7 @@ const root=document.createElement('div');root.id='bcVeloraFloat';root.innerHTML=
 const panel=document.createElement('section');panel.id='bcVeloraPanel';panel.hidden=true;document.body.append(panel);
 function close(){panel.hidden=true;root.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function open(mode){if(!panel.hidden&&panel.dataset.mode===mode){close();return}close();panel.dataset.mode=mode;panel.hidden=false;document.getElementById(mode==='gia'?'bcGia':'bcMore').setAttribute('aria-expanded','true');
-if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><button onclick="document.getElementById('veloraPair').click()">Connect using TV browser</button><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a><button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
+if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a><button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
 else{
 panel.innerHTML='<button data-close>Close</button><h3>Gia · Velora assistant</h3><p id="bcReply" aria-live="polite">Ask me to play a channel, find news, mute or retry playback.</p><div id="giaResults"></div><form><input aria-label="Ask Gia" placeholder="Try: Put on TVJ" required><button type="submit">Send</button><button type="button" id="giaMic" aria-label="Speak to Gia">🎙</button></form><label><input type="checkbox" id="giaSpeak"> Speak replies</label>';
 const input=panel.querySelector('form input'),results=panel.querySelector('#giaResults');
