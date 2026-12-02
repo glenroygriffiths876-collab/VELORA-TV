@@ -53,6 +53,7 @@ function diagnostic(){
   'Remote Playback API: '+Boolean(v?.remote?.prompt),'Cast session: '+Boolean(session),'Receiver player state: '+(media?.playerState||'Unknown'),
   'AirPlay wireless target active: '+(v?.webkitCurrentPlaybackTargetIsWireless??'Unknown'),'Remote connection: '+(v?.remote?.state||'Unknown'),
   'Media type: '+(media?.media?.contentType||(/\.m3u8(?:[?#]|$)/i.test(url)?'HLS':'Unknown')),
+  'Receiver idle reason: '+(media?.idleReason||'None reported'),'Phone media error code: '+(v?.error?.code||'None reported'),'Phone media paused: '+(v?.paused??'Unknown'),
   'Phone video: '+(v?.videoWidth&&v?.videoHeight?v.videoWidth+' × '+v.videoHeight:'Dimensions unavailable'),'Receiver audio/video output: requires viewer confirmation','Last load error: '+receiverError].join('\n');
 }
 async function confirmTVPlayback(session,url,current=()=>true){

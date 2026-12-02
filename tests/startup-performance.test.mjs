@@ -298,3 +298,24 @@ test('wireless playback waits for local route return before inferring a missing 
  assert.equal(listeners.size,0);
  timers.get(15000)();assert.deepEqual(reports,[false]);
 });
+
+test('a terminal wireless error after a decoded picture retries once and honours cancellation',()=>{
+ const timers=new Map(),reports=[];
+ let frame;
+ const v={webkitCurrentPlaybackTargetIsWireless:true,videoWidth:640,videoHeight:360,
+  classList:{remove(){},add(){}},load(){},pause(){},removeAttribute(){},
+  requestVideoFrameCallback(fn){frame=fn;return 1},cancelVideoFrameCallback(){}};
+ const ctx={state:{},navigator:{userAgent:'Other'},V7_SELECTION_TOKEN:5,V7_SESSION_FAILED_IDS:new Set(),
+  document:{getElementById:()=>v},v7ResetInline(){},v7ShowLiveStatus(){},v7StartPlayback:async()=>{},
+  setTimeout:(fn,ms)=>{timers.set(ms,fn);return ms},clearTimeout:k=>timers.delete(k),
+  v7ReportPlayback:(_c,_url,ok,reason)=>reports.push([ok,reason])};
+ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(between(client,'function v7PlayLiveDirect','selectChannel=async function'),ctx);
+ const channel={id:'tvj'};
+ const sources=['https://example.test/a.m3u8','https://example.test/b.m3u8'];
+ ctx.v7PlayLiveDirect(channel,sources);v.onloadedmetadata();frame();
+ v.error={code:1};v.onerror();assert.equal(reports.length,1);
+ v.error={code:3};v.onerror();v.onerror();
+ assert.deepEqual(reports,[[true,'video-frame'],[false,'wireless-playback-error']]);
+ timers.get(100)();assert.equal(v.src,sources[1]);
+ v.onloadedmetadata();frame();ctx.veloraCancelLiveAttempt();v.onerror();assert.equal(reports.length,3);
+});
