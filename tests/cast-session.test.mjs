@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const script=html.match(/<script>\s*(\(function\(\)\{\s*let castContext[\s\S]*?)<\/script>/)[1];
+const enhanced=readFileSync(new URL('../cast-preview.js',import.meta.url),'utf8');
+const script=enhanced.match(/(\(function\(\)\{\s*let castContext[\s\S]*?\}\)\(\);)\s*\}\s*$/)[1];
 function harness(){
  const events={}, listeners={}, docs={}, timers=[];
  const media={url:'',state:'BUFFERING'};
@@ -54,4 +55,24 @@ test('playing-event retry recovers from a failed candidate on the existing Cast 
  docs.playing[0]({target:video});await new Promise(resolve=>setImmediate(resolve));
  assert.equal(media.url,fallback);
  assert.doesNotMatch(env.diagnostic(),/https?:|provider\.test/);
+});
+
+test('ordinary viewers initialise the established sender and the preview runs independently',()=>{
+ const baseline=html.match(/<script>\s*(\/\/ Existing sender[\s\S]*?)<\/script>/)[1];
+ assert.match(html,/<script src="cast-preview\.js\?v=1"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
+ for(const preview of [false,true]){
+  const env={URLSearchParams,location:{search:preview?'?castPreview=1':''},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
+  vm.runInNewContext(baseline,env);const old=env.window.__onGCastApiAvailable;
+  vm.runInNewContext(enhanced,env);
+  assert.equal(typeof env.window.__onGCastApiAvailable,'function');
+  if(preview)assert.equal(old,undefined);else assert.equal(old,env.window.__onGCastApiAvailable);
+ }
+});
+test('extensionless Velora streams can use native media on AirPlay-capable players',()=>{
+ const {env}=harness();
+ const v={webkitShowPlaybackTargetPicker(){},canPlayType:()=> 'probably'};
+ assert.equal(env.veloraNativeWirelessSource(v,'/api/public/channel/tvj'),true);
+ assert.equal(env.veloraNativeWirelessSource(v,'/api/public/relay?token=fake'),true);
+ assert.equal(env.veloraNativeWirelessSource(v,'https://example.test/watch'),false);
+ assert.equal(env.veloraNativeWirelessSource({},'/api/public/channel/tvj'),false);
 });

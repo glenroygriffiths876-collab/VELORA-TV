@@ -75,9 +75,9 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
 
 test('standalone TV page is deployable without modern app bundles',()=>{
   assert.match(index,/tv-lite\.html\?tv=1/);
-  assert.match(html,/<script src="tv-lite\.js\?v=2"><\/script>/);
+  assert.match(html,/<script src="tv-lite\.js\?v=6"><\/script>/);
   assert.match(sw,/tv-lite\.html/);
-  assert.match(sw,/tv-lite\.js\?v=2/);
+  assert.match(sw,/tv-lite\.js\?v=6/);
   assert.doesNotMatch(html,/app\.js|auth-client\.js|real-v7-ingest\.js/);
   assert.doesNotMatch(js,/\b(?:const|let|async)\b|=>|\?\.|\?\?/);
 });

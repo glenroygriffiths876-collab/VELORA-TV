@@ -7,7 +7,7 @@ const code=fs.readFileSync('ux-v20-instant-tv.js','utf8');
 function harness(channels){
   const els=new Map(),listeners={},selection=[];
   const make=(id='')=>({id,innerHTML:'',textContent:'',hidden:false,dataset:{},value:'',
-    setAttribute(){},scrollIntoView(){},classList:{contains:()=>true,toggle(){}},
+    addEventListener(){},setAttribute(){},scrollIntoView(){},classList:{contains:()=>true,toggle(){}},
     querySelector(sel){return els.get(sel.replace(/^#/,'').replace(/^(.*) /,''))||null}});
   const shell=make('veloraLiveSearchShell');
   shell.after=node=>{

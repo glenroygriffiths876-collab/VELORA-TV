@@ -48,7 +48,7 @@ test('saved channel gets time to decode and cancelled frame callbacks cannot ver
  const panel={classList:{add(){}}};let ctx;
  class Hls{static isSupported(){return true}static Events={ERROR:'error',MANIFEST_PARSED:'manifest'};
   constructor(){this.callbacks={}}on(n,f){this.callbacks[n]=f}loadSource(){}attachMedia(){later(()=>{video.onloadedmetadata();this.callbacks.manifest?.()},100)}destroy(){}}
- ctx={Hls,state:{},V7_SELECTION_TOKEN:1,V7_SESSION_FAILED_IDS:new Set(),
+ ctx={Hls,navigator:{userAgent:"Chrome",platform:"Linux"},state:{},V7_SELECTION_TOKEN:1,V7_SESSION_FAILED_IDS:new Set(),
   document:{getElementById:id=>id==='inlineLive'?video:panel},setTimeout:later,clearTimeout:id=>timers.delete(id),
   v7ResetInline(){ctx.veloraCancelLiveAttempt?.()},v7ShowLiveStatus(){},v7StartPlayback:async()=>true,
   v7ReportPlayback:(c,u,ok)=>reports.push({id:c.id,ok}),v7RecoverLiveSources(){throw new Error('premature recovery')},
