@@ -1,0 +1,5 @@
+.castDialog,.tvCheck main{color:#f4f7fc;background:#121d30;border:1px solid #53647d;border-radius:16px;padding:clamp(16px,4vw,28px);box-sizing:border-box}
+.castDialog{width:min(94vw,440px);max-height:90vh;overflow:auto}.castDialog::backdrop{background:#000a}
+.castDialog label,.castDialog select,.castDialog details{display:block;margin:.6rem 0}.castDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.84rem}.castDialog select{max-width:100%;padding:8px}
+.tvCheck{margin:0;background:#080e19;color:white;font:16px/1.5 system-ui,sans-serif}.tvCheck main{max-width:620px;margin:clamp(12px,6vw,60px) auto}.tvCheck video{display:block;width:100%;aspect-ratio:16/9;background:#10263b;margin:16px 0;border-radius:8px}
+.tvCheck a,.castDialog a{color:#9de5ff}.castDialog a.primary,.tvCheck button,.castDialog button{display:inline-block;background:#233657;color:white;border:1px solid #6581a4;border-radius:8px;padding:10px 14px;font:inherit;text-decoration:none;cursor:pointer}.tvCheck button.primary,.castDialog a.primary{background:#a2e8ff;color:#101d2c}.castDialog select{font:inherit}

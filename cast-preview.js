@@ -37,6 +37,38 @@ function castUrl(v){
 }
 let castActive=false, lastCastKey='', castQueue=Promise.resolve();
 let protocol='None', receiverError='None', castStarting=false;
+let failedChannel=null;
+const note=event=>window.veloraTVReport?.note(event);
+function openReport(channel,symptom){
+ window.veloraTVReport?.open(diagnostic(),channel?.name,symptom);
+}
+function switchStatus(channel,stage){
+ const status=document.getElementById('nowProgram');
+ if(!status)return;
+ status.setAttribute('aria-live','polite');
+ if(stage==='loading')status.textContent='Switching to '+channel.name+'…';
+ else if(stage==='playing')status.textContent='Playing on TV · '+channel.name;
+ else{
+  status.textContent='TV playback failed. ';
+  const retry=document.createElement('button');
+  retry.textContent='Retry '+channel.name;
+  retry.onclick=async()=>{
+   try{
+    if(!castContext?.getCurrentSession())await castContext.requestSession();
+    if(!castContext?.getCurrentSession())return;
+    castActive=true;
+    await selectChannel(channel.id,true);
+   }catch(err){recordError(err);help('Unable to reconnect to the TV.');}
+  };
+  const report=document.createElement('button');
+  report.textContent='Report this problem';
+  report.onclick=()=>openReport(channel,'Played then stopped');
+  status.append(retry,report);
+ }
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-tv-report]'))openReport(failedChannel||state.currentChannel);
+});
 function recordError(err){
  const code=err?.code||err?.name;
  receiverError=typeof code==='string'&&/^[A-Za-z_]{1,40}$/.test(code)?code:'Media load failed';
@@ -94,6 +126,8 @@ async function googleCast(v){
  catch(failure){castActive=false;lastCastKey='';ctx.endCurrentSession(true);v.play().catch(()=>{});throw failure;}
  }
  castActive=true;lastCastKey=key;
+ if(state.currentChannel)switchStatus(state.currentChannel,'playing');
+ note('Receiver reported playback');
  v.pause();
  var button=document.getElementById('veloraCast');if(button){button.setAttribute('aria-pressed','true');button.title='Casting to TV — press to disconnect';}
 
@@ -112,19 +146,39 @@ document.addEventListener('playing',function(e){
  // a fallback behind the promise that was waiting for that same fallback.
  if(state.currentChannel)selectChannel(state.currentChannel.id,true,url).catch(recordError);
 },true);
+for(const event of ['waiting','stalled','error','playing']){
+ document.addEventListener(event,e=>{
+  if(e.target?.id!=='inlineLive'||(protocol==='None'&&!wirelessVideoActive(e.target)))return;
+  note('Phone player · '+event);
+  if(event==='playing'&&wirelessVideoActive(e.target)&&!castActive&&state.currentChannel){
+   const status=document.getElementById('nowProgram');
+   if(status)status.textContent='Wireless playback · '+state.currentChannel.name;
+  }
+ },true);
+}
 // Route explicit channel selections directly to the receiver, independent of local playing events.
 const localSelect=selectChannel;
 let remoteGeneration=0, pendingChannel=null, phoneChannelId=null;
 window.veloraPendingCastChannel=()=>castActive&&castContext?.getCurrentSession()?pendingChannel:null;
 selectChannel=async function(id,autoplay=true,preferredUrl=null,skipUrl=null){
  const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();
- if(!castActive||!session)return localSelect(id,autoplay);
+ if(!castActive||!session){
+  const wireless=wirelessVideoActive(document.getElementById('inlineLive'));
+  const selection=localSelect(id,autoplay);
+  if(wireless&&state.currentChannel?.id===id){
+   note('Wireless channel change requested');
+   switchStatus(state.currentChannel,'loading');
+  }
+  return selection;
+ }
  const channel=filteredChannels().find(c=>c.id===id);
  if(!channel)return;
  const generation=++remoteGeneration;
  pendingChannel=channel;
  const urls=[preferredUrl,...(window.veloraFastLiveUrls?.(channel)||[]),...v7LiveCandidates(channel)].map(receiverUrl).filter(Boolean);
- const status=document.getElementById('nowProgram');if(status)status.textContent='Finding TV stream for '+channel.name+'…';
+ failedChannel=null;
+ note('TV channel change requested');
+ switchStatus(channel,'loading');
  castQueue=castQueue.catch(()=>{}).then(async()=>{
   if(generation!==remoteGeneration||!castActive||castContext.getCurrentSession()!==session)return;
   const tried=new Set(skipUrl?[skipUrl]:[]);
@@ -147,7 +201,8 @@ selectChannel=async function(id,autoplay=true,preferredUrl=null,skipUrl=null){
     state.currentChannel=channel;lastCastKey=channel.id+'|'+u.href;
     const v=document.getElementById('inlineLive');if(v)v.pause();
     const t=document.getElementById('nowChannel');if(t)t.textContent=channel.name;
-    const p=document.getElementById('nowProgram');if(p)p.textContent='Playing on your TV';
+    switchStatus(channel,'playing');
+    note('Receiver reported channel playback');
     const b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','true');b.title='Casting to TV — press to disconnect';}window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return true;
    }catch(e){recordError(e)}
   }
@@ -159,7 +214,9 @@ selectChannel=async function(id,autoplay=true,preferredUrl=null,skipUrl=null){
   let resolved=[];try{resolved=await v7ResolveCandidates(channel,ac.signal)}catch(e){}finally{clearTimeout(timer)}
   if(await attempt([...new Set([...resolved.map(receiverUrl).filter(Boolean),...urls])].slice(0,12)))return;
   if(generation!==remoteGeneration||!castActive||castContext.getCurrentSession()!==session)return;
-  if(status)status.textContent='Unable to cast '+channel.name+' — choose another channel or retry.';
+  failedChannel=channel;
+  note('TV channel load failed');
+  switchStatus(channel,'failed');
   toast('This channel could not be loaded on your TV.');
   if(!lastCastKey){castActive=false;window.cast?.framework?.CastContext.getInstance().endCurrentSession(true);document.getElementById('inlineLive')?.play().catch(()=>{});}
 
@@ -229,10 +286,22 @@ function help(message){
    d.appendChild(retry);
   }
  }
+ const report=document.createElement('button');
+ report.textContent='Report this problem';
+ report.onclick=()=>{d.close();d.remove();openReport(failedChannel||state.currentChannel);};
+ d.appendChild(report);
+ const test=document.createElement('a');test.href='./tv-check.html';test.textContent='Test my TV';d.appendChild(test);
  var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);const hint=document.createElement('p');hint.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'If AirPlay sends audio only, use Screen Mirroring from iPhone Control Centre with an AirPlay-compatible TV.':'For Samsung TVs without Chromecast, use Smart View from your phone Quick Settings if available.';d.appendChild(hint);document.body.appendChild(d);d.showModal();
 }
 document.addEventListener('click',function(e){
  if(!e.target.closest('#veloraCast'))return;
+ note('Cast button pressed');
+ const button=document.getElementById('veloraCast');
+ if(button?.parentNode&&!document.getElementById('tvReportAtPlayer')){
+  const report=document.createElement('button');
+  report.id='tvReportAtPlayer';report.dataset.tvReport='';report.textContent='Report this problem';
+  button.after(report);
+ }
  var v=document.getElementById('inlineLive');
  if(castActive&&window.cast?.framework){castActive=false;remoteGeneration++;pendingChannel=null;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
