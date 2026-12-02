@@ -281,3 +281,20 @@ test('frequent Live guide refreshes reuse channel sorting; new snapshots invalid
  const changed=ctx.filteredChannels();
  assert.notEqual(changed,first);assert.equal(changed.length,3);
 });
+
+test('wireless playback waits for local route return before inferring a missing phone picture',()=>{
+ const timers=new Map(),listeners=new Map(),reports=[];
+ const v={webkitCurrentPlaybackTargetIsWireless:true,readyState:0,classList:{remove(){}},load(){},pause(){},removeAttribute(){},
+  addEventListener:(n,fn)=>listeners.set(n,fn),removeEventListener:n=>listeners.delete(n)};
+ const ctx={state:{},navigator:{userAgent:'Other'},V7_SELECTION_TOKEN:1,document:{getElementById:()=>v},
+  v7ResetInline(){},v7ShowLiveStatus(){},setTimeout:(fn,ms)=>{timers.set(ms,fn);return ms},clearTimeout:k=>timers.delete(k),
+  v7ReportPlayback:(_c,_url,ok)=>reports.push(ok),v7TryNativePlayer:()=>false,v7RecoverLiveSources(){}};
+ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(between(client,'function v7PlayLiveDirect','selectChannel=async function'),ctx);
+ ctx.v7PlayLiveDirect({id:'tvj'},['https://example.test/live.m3u8']);
+ timers.get(15000)();
+ assert.deepEqual(reports,[]);
+ v.webkitCurrentPlaybackTargetIsWireless=false;
+ listeners.get('webkitcurrentplaybacktargetiswirelesschanged')();
+ assert.equal(listeners.size,0);
+ timers.get(15000)();assert.deepEqual(reports,[false]);
+});

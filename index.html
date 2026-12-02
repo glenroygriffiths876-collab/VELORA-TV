@@ -153,7 +153,7 @@
 <script src="real-v5-runtime.js"></script>
 <script src="real-v6-media.js?v=2"></script>
 <script src="real-v6-ui.js"></script>
-<script src="real-v7-ingest.js?v=38"></script>
+<script src="real-v7-ingest.js?v=39"></script>
 <script src="real-v8-vod.js?v=2"></script>
 <script src="real-v9-client.js?v=2"></script>
 <script src="auth-client.js?v=7"></script>
@@ -383,7 +383,7 @@ document.addEventListener('click',function(e){
 })();
 }
 </script>
-<script src="cast-preview.js?v=2"></script>
+<script src="cast-preview.js?v=3"></script>
 <script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <style>
 #app .mobileNav,#app .mainnav,#app .topActions,.installAppBtn{display:none!important}
@@ -404,7 +404,7 @@ const root=document.createElement('div');root.id='bcVeloraFloat';root.innerHTML=
 const panel=document.createElement('section');panel.id='bcVeloraPanel';panel.hidden=true;document.body.append(panel);
 function close(){panel.hidden=true;root.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function open(mode){if(!panel.hidden&&panel.dataset.mode===mode){close();return}close();panel.dataset.mode=mode;panel.hidden=false;document.getElementById(mode==='gia'?'bcGia':'bcMore').setAttribute('aria-expanded','true');
-if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a>'+(window.__VELORA_TV__?'<a href="tv-setup.html">Install VELORA on a smart TV</a><a href="tv-lite.html?tv=1">Lightweight TV player</a>':'')+''+(new URLSearchParams(location.search).get('castMode')!=='legacy'?'<button id="bcCastReport">Casting report</button>':'')+'<button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
+if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a>'+(window.__VELORA_TV__?'<a href="tv-setup.html">Install VELORA on a smart TV</a><a href="tv-lite.html?tv=1">Lightweight TV player</a>':'')+''+(new URLSearchParams(location.search).get('castMode')!=='legacy'?'<button id="bcPictureRetry">Sound only on TV?</button><button id="bcCastReport">Casting report</button>':'')+'<button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
 else{
 panel.innerHTML='<button data-close>Close</button><h3>Gia · Velora assistant</h3><p id="bcReply" aria-live="polite">Ask me to play a channel, find news, mute or retry playback.</p><div id="giaResults"></div><form><input aria-label="Ask Gia" placeholder="Try: Put on TVJ" required><button type="submit">Send</button><button type="button" id="giaMic" aria-label="Speak to Gia">🎙</button></form><label><input type="checkbox" id="giaSpeak"> Speak replies</label>';
 const input=panel.querySelector('form input'),results=panel.querySelector('#giaResults');

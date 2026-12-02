@@ -21,7 +21,7 @@ function harness(){
   document:{addEventListener:(name,fn)=>(docs[name]??=[]).push(fn),getElementById:id=>({inlineLive:video,veloraCast:button})[id]},
   setTimeout:fn=>{timers.push(fn)},clearTimeout(){},addEventListener:(key,fn)=>listeners[key]=fn};
  env.window=env;
- vm.runInNewContext(script.replace(/\}\)\(\);\s*$/, 'Object.assign(window,{castUrl,confirmTVPlayback,googleCast,diagnostic});})();'),env);
+ vm.runInNewContext(script.replace(/\}\)\(\);\s*$/, 'Object.assign(window,{castUrl,confirmTVPlayback,googleCast,diagnostic,retryTVPicture});})();'),env);
  env.__onGCastApiAvailable(true);
  return {env,video,media,session,events,docs,timers,ctx};
 }
@@ -59,7 +59,7 @@ test('playing-event retry recovers from a failed candidate on the existing Cast 
 
 test('ordinary visits and existing pilot links initialise the improved sender, with explicit legacy rollback',()=>{
  const baseline=html.match(/<script>\s*(\/\/ Existing sender[\s\S]*?)<\/script>/)[1];
- assert.match(html,/<script src="cast-preview\.js\?v=2"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
+ assert.match(html,/<script src="cast-preview\.js\?v=3"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
  for(const search of ["","?castPreview=1","?tv=1","?castMode=legacy"]){
   const env={URLSearchParams,location:{search},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
   vm.runInNewContext(baseline,env);const old=env.window.__onGCastApiAvailable;
@@ -75,4 +75,16 @@ test('extensionless Velora streams can use native media on AirPlay-capable playe
  assert.equal(env.veloraNativeWirelessSource(v,'/api/public/relay?token=fake'),true);
  assert.equal(env.veloraNativeWirelessSource(v,'https://example.test/watch'),false);
  assert.equal(env.veloraNativeWirelessSource({},'/api/public/channel/tvj'),false);
+});
+test('viewer-requested wireless retry skips current source and gives the same channel a new attempt',()=>{
+ const {env,video}=harness();
+ video.webkitCurrentPlaybackTargetIsWireless=true;
+ env.V7_SELECTION_TOKEN=12;
+ env.v7LiveCandidates=()=>[video.currentSrc,'http://insecure.test/','https://alternative.test/live.m3u8'];
+ let call;
+ env.v7PlayLiveDirect=(...args)=>{call=args};
+ env.retryTVPicture();
+ assert.equal(call[0],env.state.currentChannel);
+ assert.deepEqual(Array.from(call[1]),['https://alternative.test/live.m3u8']);
+ assert.equal(call[4],13);
 });
