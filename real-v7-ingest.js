@@ -601,14 +601,16 @@ async function v7ResolveCandidates(c,signal){
   }
   return local;
 }
-function v7ResetInline(){
+function v7ResetInline(switchingChannel=false){
   window.veloraCaptions?.reset?.();
   window.veloraCancelLiveAttempt?.();
-  if(state.hls){try{state.hls.destroy()}catch{}state.hls=null}
   const v=document.getElementById('inlineLive');
-  if(v){
+  const keepRoute=switchingChannel&&!state.hls&&v&&
+    (v.webkitCurrentPlaybackTargetIsWireless||v.remote?.state==='connected');
+  if(v){v.onerror=null;v.onloadedmetadata=null;v.onloadeddata=null;v.oncanplay=null;}
+  if(state.hls){try{state.hls.destroy()}catch{}state.hls=null}
+  if(v&&!keepRoute){
     try{v.pause()}catch{}
-    v.onerror=null;v.onloadeddata=null;v.oncanplay=null;
     v.removeAttribute('src');try{v.load()}catch{}
     v.classList.add('hidden');
   }
@@ -711,7 +713,7 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
     return v7RecoverLiveSources(c,urls,autoplay,token);
   }
 
-  v7ResetInline();
+  v7ResetInline(true);
   v7ShowLiveStatus(c,c.name,index?'Trying another video source…':'Starting live stream…',true);
 
   const v=document.getElementById('inlineLive'),panel=document.getElementById('officialWatchPanel');
@@ -837,9 +839,11 @@ function v7PlayLiveDirect(c,urls,autoplay=true,index=0,token=V7_SELECTION_TOKEN)
   try{
     const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     const nativeRelay=window.veloraNativeWirelessSource?.(v,url);
-    const nativeAppleHls=nativeRelay||(appleMobile&&!!v.canPlayType('application/vnd.apple.mpegurl')&&/\.m3u8(?:$|[?#])/i.test(url));
+    const onWirelessRoute=wireless();
+    const hlsCandidate=/\.m3u8(?:$|[?#])/i.test(url)||(onWirelessRoute&&url.includes('/api/public/'));
+    const nativeWirelessHls=nativeRelay||((appleMobile||onWirelessRoute)&&hlsCandidate&&v.canPlayType?.('application/vnd.apple.mpegurl'));
     if(appleMobile)v.setAttribute('x-webkit-airplay','allow');
-    if(!nativeAppleHls&&window.Hls&&Hls.isSupported()&&(/\.m3u8(?:$|\?)/i.test(url)||url.includes('/api/public/'))){
+    if(!nativeWirelessHls&&window.Hls&&Hls.isSupported()&&(/\.m3u8(?:$|\?)/i.test(url)||url.includes('/api/public/'))){
       state.hls=new Hls({
         enableWorker:true,
         lowLatencyMode:true,
@@ -875,7 +879,7 @@ selectChannel=async function(id,autoplay=true){
   if(p)p.textContent=`${c.now||'Live'} • Checking video playback…`;
   if(fallback){fallback.hidden=!c.watchUrl;fallback.dataset.v5External=c.watchUrl||'';fallback.textContent='Publisher source ↗'}
 
-  v7ResetInline();
+  v7ResetInline(v7LiveCandidates(c).length>0);
   v7ShowLiveStatus(c,c.name,'Starting channel…',true);
 
   // Use the precise URL that decoded video on this device. This skips the

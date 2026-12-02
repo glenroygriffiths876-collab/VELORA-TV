@@ -59,7 +59,7 @@ test('playing-event retry recovers from a failed candidate on the existing Cast 
 
 test('ordinary visits and existing pilot links initialise the improved sender, with explicit legacy rollback',()=>{
  const baseline=html.match(/<script>\s*(\/\/ Existing sender[\s\S]*?)<\/script>/)[1];
- assert.match(html,/<script src="cast-preview\.js\?v=4"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
+ assert.match(html,/<script src="cast-preview\.js\?v=5"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
  for(const search of ["","?castPreview=1","?tv=1","?castMode=legacy"]){
   const env={URLSearchParams,location:{search},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
   vm.runInNewContext(baseline,env);const old=env.window.__onGCastApiAvailable;
@@ -87,4 +87,39 @@ test('viewer-requested wireless retry skips current source and gives the same ch
  assert.equal(call[0],env.state.currentChannel);
  assert.deepEqual(Array.from(call[1]),['https://alternative.test/live.m3u8']);
  assert.equal(call[4],13);
+});
+
+test('rapid CH presses and a directory tap use the same session and the last selection wins',async()=>{
+ const {env,session,video,media,docs}=harness();
+ const rows=['a','b','c','d'].map(id=>({id,name:id.toUpperCase()}));
+ env.filteredChannels=()=>rows;
+ env.v7LiveCandidates=c=>['https://provider.test/'+c.id+'.m3u8'];
+ media.state='PLAYING';await env.googleCast(video);
+ const load=readFile=>readFileSync(new URL('../'+readFile,import.meta.url),'utf8');
+ const tuner=load('ux-v17-quiet-scan.js').split('  window.veloraTuneWorkingChannel=')[1].split('  const reportBefore')[0];
+ Object.assign(env,{catalog:()=>({byId:new Map(rows.map(c=>[c.id,c]))}),readyList:()=>rows,
+  working:()=>true,failoverTimer:null,pendingNext:null,lastGoodId:'',quietFindMore(){}});
+ vm.runInNewContext('window.veloraTuneWorkingChannel='+tuner,env);
+ const click=load('app.js').split('\n').find(line=>line.includes("selectChannel(ch.dataset.channel)"));
+ vm.runInNewContext(click,env);
+ const rowClick=docs.click.at(-1);
+ let release;
+ const requests=[];
+ session.loadMedia=async req=>{
+  const href=req.media.contentId;requests.push(href);
+  if(href.endsWith('/b.m3u8'))await new Promise(r=>{release=r});
+  media.url=href;
+ };
+ env.veloraTuneWorkingChannel(1);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(env.veloraPendingCastChannel().id,'b');
+ env.veloraTuneWorkingChannel(1);assert.equal(env.veloraPendingCastChannel().id,'c');
+ rowClick({target:{closest:s=>s==='[data-channel]'?{dataset:{channel:'d'}}:null}});
+ assert.equal(env.veloraPendingCastChannel().id,'d');
+ docs.playing[0]({target:video});release();
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(requests,env.v7LiveCandidates(rows[1]).concat(env.v7LiveCandidates(rows[3])));
+ assert.equal(env.state.currentChannel.id,'d');
+ docs.playing[0]({target:video});await new Promise(r=>setImmediate(r));assert.equal(requests.length,2);
+ env.veloraTuneWorkingChannel(-1);await new Promise(r=>setImmediate(r));assert.equal(env.state.currentChannel.id,'c');
 });

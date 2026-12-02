@@ -319,3 +319,15 @@ test('a terminal wireless error after a decoded picture retries once and honours
  timers.get(100)();assert.equal(v.src,sources[1]);
  v.onloadedmetadata();frame();ctx.veloraCancelLiveAttempt();v.onerror();assert.equal(reports.length,3);
 });
+
+test('native wireless channel switches retain the media element and explicit teardown still clears it',()=>{
+ const calls=[];
+ const video={remote:{state:'connected'},pause:()=>calls.push('pause'),removeAttribute:()=>calls.push('clear'),
+  load:()=>calls.push('load'),classList:{add(){}}};
+ const ctx={state:{},document:{getElementById:id=>id==='inlineLive'?video:null}};
+ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(between(client,'function v7ResetInline','function v7ShowLiveStatus'),ctx);
+ ctx.v7ResetInline(true);assert.deepEqual(calls,[]);
+ ctx.v7ResetInline();assert.deepEqual(calls,['pause','clear','load']);
+ calls.length=0;video.remote.state='disconnected';ctx.v7ResetInline(true);
+ assert.deepEqual(calls,['pause','clear','load']);
+});

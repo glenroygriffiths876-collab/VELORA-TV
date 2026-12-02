@@ -62,7 +62,7 @@ jobs:
           test -s ux-v20-instant-tv.css
           test -s ux-v19-programme-search.css
           grep -Fq 'ux-v16-live-tuning.js?v=3' index.html
-          grep -Fq 'ux-v17-quiet-scan.js?v=18' index.html
+          grep -Fq 'ux-v17-quiet-scan.js?v=19' index.html
           grep -Fq 'ux-v18-guide.js?v=8' index.html
           grep -Fq 'ux-v19-programme-search.js?v=6' index.html
           grep -Fq 'ux-v20-instant-tv.js?v=2' index.html
@@ -142,7 +142,7 @@ jobs:
           cmp -s velora-captions.js /tmp/velora-site/velora-captions.js
           cmp -s velora-captions.css /tmp/velora-site/velora-captions.css
           grep -Fq 'ux-v16-live-tuning.js?v=3' /tmp/velora-site/index.html
-          grep -Fq 'ux-v17-quiet-scan.js?v=18' /tmp/velora-site/index.html
+          grep -Fq 'ux-v17-quiet-scan.js?v=19' /tmp/velora-site/index.html
           grep -Fq 'ux-v18-guide.js?v=8' /tmp/velora-site/index.html
           grep -Fq 'ux-v19-programme-search.js?v=6' /tmp/velora-site/index.html
           grep -Fq 'ux-v20-instant-tv.js?v=2' /tmp/velora-site/index.html
