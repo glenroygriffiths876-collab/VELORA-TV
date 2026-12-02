@@ -1,4 +1,4 @@
-# Velora phone-to-TV casting pilot
+# Velora phone-to-TV casting
 
 Open https://velora.beginningconcepts.org/?castPreview=1 on the phone. The normal homepage runs the established sender. The pilot uses the same channel catalogue and backend. The query switch lasts for that page visit. The viewer can return to the normal homepage immediately.
 
@@ -48,7 +48,7 @@ Confirmed sender defects include an empty URL resolving to the homepage, the pri
 
 ## Physical test to share
 
-1. Connect phone and TV to the same Wi-Fi. Open the pilot link on the phone. On iPhone, start in Safari.
+1. Connect phone and TV to the same Wi-Fi. Open the regular Velora link on the phone. On iPhone, start in Safari.
 2. Play TVJ. Confirm moving video and sound on the phone. Tap Cast and choose the television. Record whether the TV appeared, connected, played sound and showed moving video.
 3. Select another channel from the list. Try pause, volume, disconnect and return to phone playback. Record which actions worked. Repeat on one phone and TV where casting already works.
 4. If there is sound without picture, compare a second channel. In More → Casting report, copy or share the report. On Google Cast, Try another TV stream skips the current URL. Include the channel, TV model, phone/browser and whether a stick or the television itself was selected. Omit network names and device identifiers.
@@ -61,6 +61,7 @@ Baseline main 5e4c54b. Live HTML matched ad7b55a byte for byte. Railway deployme
 
 Baseline tests were 61 passing and nine failing. Repairs update mock DOM/browser capabilities, compare current shell revisions and preserve access to setup and lightweight viewing under TV mode. The Pages publish gate remains mandatory. Verify pilot routing, standard routing and channel fallback before release.
 
-For immediate viewer rollback, open https://velora.beginningconcepts.org/ without the query. For release rollback, revert the pilot merge on main, run npm run check and npm test, and verify the serving frontend by content hash. If urgent, restore the known successful Railway deployment above in the VELORA-TV production service. If Pages also needs restoration, republish the previously verified Pages artifact at 86d7ff8. Verify both hosts separately. Check TVJ startup, search, tuning graphic and the standard Cast action after rollback.
+For immediate viewer rollback, open https://velora.beginningconcepts.org/?castMode=legacy on the phone. For release rollback, revert the default-sender merge on main and run npm run check and npm test. The preceding Railway deployment was e01cd076-9ce4-4696-9a32-d3fa815044c4 at commit 36ee35b. Verify the custom domain and Pages separately after rollback.
+
 
 Incremental infrastructure estimate is $0 per month in fixed services. The pilot adds static JavaScript, local state checks and optional user-triggered source retries. No additional encoder, service, subscription or viewer heartbeat is provisioned. Existing relays and the existing shared A&E compatibility encoder can still consume Railway compute and bandwidth. For scale, a relayed 2 Mbit/s stream transfers about 0.9 GB per viewer-hour before overhead. A direct source transfers its media bytes from the provider instead. Actual variable charges depend on the selected route and measured usage.

@@ -57,15 +57,15 @@ test('playing-event retry recovers from a failed candidate on the existing Cast 
  assert.doesNotMatch(env.diagnostic(),/https?:|provider\.test/);
 });
 
-test('ordinary viewers initialise the established sender and the preview runs independently',()=>{
+test('ordinary visits and existing pilot links initialise the improved sender, with explicit legacy rollback',()=>{
  const baseline=html.match(/<script>\s*(\/\/ Existing sender[\s\S]*?)<\/script>/)[1];
- assert.match(html,/<script src="cast-preview\.js\?v=1"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
- for(const preview of [false,true]){
-  const env={URLSearchParams,location:{search:preview?'?castPreview=1':''},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
+ assert.match(html,/<script src="cast-preview\.js\?v=2"><\/script>\s*<script async src="https:\/\/www\.gstatic/);
+ for(const search of ["","?castPreview=1","?tv=1","?castMode=legacy"]){
+  const env={URLSearchParams,location:{search},window:{addEventListener(){}},selectChannel(){},document:{addEventListener(){}}};
   vm.runInNewContext(baseline,env);const old=env.window.__onGCastApiAvailable;
   vm.runInNewContext(enhanced,env);
   assert.equal(typeof env.window.__onGCastApiAvailable,'function');
-  if(preview)assert.equal(old,undefined);else assert.equal(old,env.window.__onGCastApiAvailable);
+  if(search!=="?castMode=legacy")assert.equal(old,undefined);else assert.equal(old,env.window.__onGCastApiAvailable);
  }
 });
 test('extensionless Velora streams can use native media on AirPlay-capable players',()=>{

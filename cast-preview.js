@@ -1,4 +1,4 @@
-if(new URLSearchParams(location.search).has("castPreview")){
+if(new URLSearchParams(location.search).get("castMode")!=="legacy"){
 (function(){
 let castContext=null;
 // The channel and relay endpoints can return HLS without a .m3u8 suffix.
