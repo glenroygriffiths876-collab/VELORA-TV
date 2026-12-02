@@ -9,13 +9,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:title" content="VELORA-TV | Beginning Concepts" />
 <meta property="og:url" content="https://velora.beginningconcepts.org/" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="no" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Velora" />
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
-<link rel="manifest" href="manifest.json" />
 <link rel="stylesheet" href="styles.css?v=3" />
 <link rel="stylesheet" href="install.css?v=3" />
 <link rel="stylesheet" href="real-v5.css" />
@@ -23,7 +22,7 @@
 <link rel="stylesheet" href="real-v7.css?v=19" />
 <link rel="stylesheet" href="real-v8-vod.css?v=2" />
 <link rel="stylesheet" href="real-v9-client.css?v=2" />
-<link rel="stylesheet" href="tv-mode.css?v=3" />
+
 <link rel="stylesheet" href="auth.css?v=3" />
 <link rel="stylesheet" href="ux-v11.css?v=1" />
 <link rel="stylesheet" href="ux-v12.css?v=1" />
@@ -33,22 +32,34 @@
 <link rel="stylesheet" href="velora-captions.css?v=2" />
 <link rel="stylesheet" href="ux-v18-guide.css?v=3" />
 <link rel="stylesheet" href="ux-v19-programme-search.css?v=1" />
-<link rel="stylesheet" href="ux-v20-instant-tv.css?v=1" />
+<link rel="stylesheet" href="ux-v20-instant-tv.css?v=2" />
 <title>Velora TV</title>
+<style>
+#app > .bcBuildCredit{position:static;transform:none;margin:20px auto;flex-shrink:0}
+@media(max-width:700px){#app > .bcBuildCredit{margin-bottom:calc(100px + env(safe-area-inset-bottom,0px))}#app .mobileNav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<link rel="stylesheet" href="tv-mode.css?v=6" />
+<style id="velora-filter-touch-fix">
+#view-live .veloraInstantFilters{display:flex!important;align-items:center!important;gap:8px!important;min-height:64px!important;height:auto!important;max-height:none!important;box-sizing:border-box!important;margin:8px 0 0!important;padding:8px 0!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x}
+#view-live .veloraInstantFilters button.veloraInstantFilter{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;height:44px!important;min-height:44px!important;max-height:none!important;padding:0 16px!important;font-size:14px!important;line-height:1.2!important;white-space:nowrap!important;margin:0!important;transform:none!important}
+#view-live #veloraInstantSearch{display:block!important;min-height:46px!important;margin-bottom:4px!important}
+</style>
 <style id="velora-antenna-loading">
-#officialWatchPanel:has(.v7LiveState){background:#102c42 url('https://raw.githubusercontent.com/glenroygriffiths876-collab/VELORA-TV/main/Screenshot_20261201_042612_WhatsApp.jpg') center/contain no-repeat!important;}
+#officialWatchPanel:has(.v7LiveState){background:#102c42 url('./Screenshot_20261201_042612_WhatsApp.jpg') center/contain no-repeat!important;}
 #officialWatchPanel .v7LiveState{background:linear-gradient(0deg,rgba(0,0,0,.75),transparent 55%)!important;position:relative;box-sizing:border-box;width:100%;height:100%;min-height:0!important;display:flex!important;flex-direction:column;justify-content:flex-end!important;align-items:center;padding:12px!important;gap:5px!important;overflow:auto}
 #officialWatchPanel .v7LiveState .channelMonogram,#officialWatchPanel .v7LiveState .officialPill{display:none!important}
 #officialWatchPanel .v7LiveState h2{font-size:clamp(14px,2vw,20px)!important;margin:0!important;color:white}
 #officialWatchPanel .v7LiveState p{font-size:12px!important;margin:0!important;color:white;text-align:center}
 </style>
+<style id="velora-direct-tuning-fallback">
+#officialWatchPanel:not(.hidden){position:relative!important;background:#102c42 url('/Screenshot_20261201_042612_WhatsApp.jpg') center/contain no-repeat!important;padding:0!important;overflow:hidden!important}
+#officialWatchPanel:not(.hidden) .channelMonogram,#officialWatchPanel:not(.hidden) .officialPill{display:none!important}
+#officialWatchPanel:not(.hidden) .v7LiveState{position:absolute!important;inset:0!important;height:auto!important;width:100%!important;justify-content:flex-end!important;min-height:0!important}
+</style>
 </head>
 <body>
 <div id="toast" class="toast"></div>
-<button id="installAppBtn" class="installAppBtn" type="button" aria-label="Install Velora TV">
-  <img src="icons/icon.svg" alt="" aria-hidden="true">
-  <span data-install-label>Install App</span>
-</button>
+<a class="installAppBtn" href="https://beginningconcepts.org/" aria-label="Visit Beginning Concepts to install the business app"><img src="https://beginningconcepts.org/assets/brand-logo-hd.avif" alt=""><span>Get Beginning Concepts</span></a>
 <div id="login" class="loginShell hidden">
   <div class="loginBackdrop"></div><div class="loginCard authCard">
     <div class="brand big"><span class="brandMark"><img src="icons/icon.svg" alt="" aria-hidden="true"></span><span>VELORA</span></div>
@@ -66,12 +77,11 @@
 <div id="app" class="app hidden">
   <header class="topbar">
     <div class="veloraBrandIdentity">
-      <button class="brand brandButton" data-view="home"><span class="brandMark"><img src="icons/icon.svg" alt="" aria-hidden="true"></span><span class="veloraBrandName">VELORA</span></button>
+      <button class="brand brandButton" data-view="live"><span class="brandMark"><img src="icons/icon.svg" alt="" aria-hidden="true"></span><span class="veloraBrandName">VELORA</span></button>
       <a class="veloraBrandBy" href="https://beginningconcepts.org/" target="_blank" rel="noopener noreferrer" aria-label="VELORA by Beginning Concepts — visit beginningconcepts.org">by beginningconcepts.org</a>
     </div>
     <nav class="mainnav" aria-label="Primary">
-      <button data-view="home" class="active">Home</button>
-      <button data-view="live">Live TV</button>
+      <button data-view="live" class="active">Live TV</button>
       <button data-view="search">Search</button>
     </nav>
     <div class="topActions">
@@ -86,14 +96,15 @@
     <button data-view="mylist">♡ My List</button>
     <button data-view="settings">⚙ Settings</button>
     <button data-view="admin" id="adminMenuBtn" class="hidden">▦ Admin / Feed</button>
-    <a class="tvLiteEntry" href="tv-lite.html?tv=1">Use VELORA on an older TV ›</a>
-    <a class="tvLiteEntry" href="tv-setup.html">Install VELORA on a smart TV ›</a>
+    <button id="veloraPair" hidden style="display:none">Link phone</button>
+    <a class="tvLiteEntry" href="./?tv=1">Watch on TV ›</a>
+    <a class="tvLiteEntry" href="https://beginningconcepts.org/">Install Beginning Concepts for Live TV and more ›</a>
     <button id="signOut" class="hidden">⇥ Sign out</button>
   </aside>
 
   <main>
-    <section id="view-home" class="view active"></section>
-    <section id="view-live" class="view"></section>
+    <section id="view-home" class="view"></section>
+    <section id="view-live" class="view active"></section>
     <!-- Retired VOD containers are retained solely for compatibility with older rendering modules. -->
     <section id="view-movies" class="view" aria-hidden="true" data-retired="true" hidden></section>
     <section id="view-series" class="view" aria-hidden="true" data-retired="true" hidden></section>
@@ -107,8 +118,7 @@
   <a class="bcBuildCredit" href="https://beginningconcepts.org/" target="_blank" rel="noopener noreferrer" aria-label="Made by Beginning Concepts — visit the business website"><img src="https://beginningconcepts.org/assets/brand-logo.webp" alt="" loading="lazy" aria-hidden="true"><span>Made by <strong>Beginning Concepts</strong></span></a>
 
   <nav class="mobileNav">
-    <button data-view="home" class="active"><span>⌂</span>Home</button>
-    <button data-view="live"><span>◉</span>Live</button>
+    <button data-view="live" class="active"><span>◉</span>Live</button>
     <button data-view="search"><span>⌕</span>Search</button>
     <button data-view="mylist"><span>♡</span>My List</button>
     <button data-view="settings"><span>⚙</span>Settings</button>
@@ -128,15 +138,7 @@
   </div>
 </div>
 
-<div class="installModal" id="installModal" aria-hidden="true">
-  <div class="installCard" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
-    <button class="installClose" data-close-install aria-label="Close">✕</button>
-    <img class="installCardIcon" src="icons/icon.svg" alt="Velora TV">
-    <h2 id="installModalTitle">Install Velora</h2>
-    <div id="installModalBody"></div>
-    <button id="installModalAction" class="primary installModalAction hidden" type="button"></button>
-  </div>
-</div>
+
 
 <div class="modal" id="detailsModal">
   <div class="detailsCard" id="detailsCard"></div>
@@ -147,11 +149,11 @@
 <script src="app.js?v=5"></script>
 <script src="real-v5-data.js"></script>
 <script src="real-v5-home.js"></script>
-<script src="real-v5-live.js?v=2"></script>
+<script src="real-v5-live.js?v=3"></script>
 <script src="real-v5-runtime.js"></script>
 <script src="real-v6-media.js?v=2"></script>
 <script src="real-v6-ui.js"></script>
-<script src="real-v7-ingest.js?v=35"></script>
+<script src="real-v7-ingest.js?v=38"></script>
 <script src="real-v8-vod.js?v=2"></script>
 <script src="real-v9-client.js?v=2"></script>
 <script src="auth-client.js?v=7"></script>
@@ -159,14 +161,277 @@
 <script src="ux-v12.js?v=4"></script>
 <script src="ux-v13.js?v=2"></script>
 <script src="ux-v14.js?v=3"></script>
-<script src="ux-v15.js?v=7"></script>
+<script src="ux-v15.js?v=8"></script>
 <script src="velora-captions.js?v=2"></script>
 <script src="ux-v16-live-tuning.js?v=3"></script>
 <script src="ux-v17-quiet-scan.js?v=18"></script>
 <script src="ux-v18-guide.js?v=8"></script>
 <script src="ux-v19-programme-search.js?v=6"></script>
-<script src="ux-v20-instant-tv.js?v=1"></script>
-<script src="install.js?v=3"></script>
-<script src="tv-mode.js?v=2"></script>
+<script src="ux-v20-instant-tv.js?v=2"></script>
+<script src="install.js?v=4"></script>
+<script src="tv-mode.js?v=3"></script>
+<script>
+// Keep legacy Home calls compatible while making Live TV the landing view.
+(() => {
+  const previous = showView;
+  showView = function(name, ...args) {
+    return previous.call(this, name === "home" ? "live" : name, ...args);
+  };
+})();
+</script>
+<script>
+// Existing sender from 5e4c54b. Initialised only for the standard viewer.
+if (!new URLSearchParams(location.search).has("castPreview")) {
+(function(){
+let castContext=null;
+window.__onGCastApiAvailable=function(available){
+ if(!available||!window.cast?.framework||!window.chrome?.cast)return;
+ try{
+ castContext=cast.framework.CastContext.getInstance();
+ castContext.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+ castContext.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED,()=>{const b=document.getElementById('veloraCast');if(b)b.title=castContext.getCastState()==='NO_DEVICES_AVAILABLE'?'Cast to TV':'Cast to TV';});
+ }catch(e){console.warn('Velora Cast initialization failed',e);castContext=null;}
+};
+function castUrl(v){
+ try{var raw=(state.hls&&state.hls.url)||v.currentSrc;var u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch(e){return null;}
+}
+let castActive=false, lastCastKey='', castQueue=Promise.resolve();
+async function confirmTVPlayback(session){
+ const deadline=Date.now()+12000;
+ while(Date.now()<deadline){
+  const m=session.getMediaSession();
+  if(m?.playerState==='PLAYING')return;
+  if(m?.playerState==='IDLE'&&m.idleReason==='ERROR')throw Error('Receiver rejected stream');
+  await new Promise(resolve=>setTimeout(resolve,350));
+ }
+ throw Error('TV playback did not start');
+}
+async function googleCast(v){
+ var ctx=cast.framework.CastContext.getInstance();
+ if(!ctx.getCurrentSession())await ctx.requestSession();
+ var session=ctx.getCurrentSession();if(!session)return;
+ var url=castUrl(v);if(!url){if(!state.currentChannel)throw Error('Select a channel first');castActive=true;await selectChannel(state.currentChannel.id,true);return;}
+ var type=/\.mp4(?:[?#]|$)/i.test(url)?'video/mp4':'application/x-mpegURL';
+ var media=new chrome.cast.media.MediaInfo(url,type);
+ media.streamType=chrome.cast.media.StreamType.LIVE;
+ media.metadata=new chrome.cast.media.GenericMediaMetadata();
+ media.metadata.title=document.getElementById('nowChannel')?.textContent||'Velora Live TV';
+ 
+ var key=String(state.currentChannel?.id||'')+'|'+url;
+ try{
+ const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
+ await session.loadMedia(request);
+ await confirmTVPlayback(session);
+ }catch(err){
+ if(!state.currentChannel)throw err;
+ castActive=true;
+ try{await selectChannel(state.currentChannel.id,true);if(!lastCastKey)throw err;return;}
+ catch(failure){castActive=false;lastCastKey='';ctx.endCurrentSession(true);v.play().catch(()=>{});throw failure;}
+ }
+ castActive=true;lastCastKey=key;
+ v.pause();
+ var button=document.getElementById('veloraCast');if(button){button.setAttribute('aria-pressed','true');button.title='Casting to TV — press to disconnect';}
+
+}
+document.addEventListener('playing',function(e){
+ var v=e.target;if(v.id!=='inlineLive'||!castActive)return;
+ var ctx=window.cast?.framework?.CastContext.getInstance();
+ if(!ctx?.getCurrentSession()){castActive=false;lastCastKey='';return;}
+ var url=castUrl(v), key=String(state.currentChannel?.id||'')+'|'+url;
+ if(!url)return;
+ if(key===lastCastKey){v.pause();return;}
+ castQueue=castQueue.catch(()=>{}).then(async function(){
+   if(!castActive||!ctx.getCurrentSession()||castUrl(v)!==url||String(state.currentChannel?.id||'')+'|'+url!==key)return;
+   if(key!==lastCastKey)await googleCast(v);
+ }).catch(function(){help('The selected channel could not be sent to your TV. Your previous TV channel may still be playing.');});
+},true);
+// Route explicit channel selections directly to the receiver, independent of local playing events.
+const localSelect=selectChannel;
+let remoteGeneration=0;
+selectChannel=async function(id,autoplay=true){
+ const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();
+ if(!castActive||!session)return localSelect(id,autoplay);
+ const channel=filteredChannels().find(c=>c.id===id);
+ if(!channel)return;
+ const generation=++remoteGeneration;
+ const normalize=raw=>{try{const u=new URL(raw,location.href);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}};
+ const urls=v7LiveCandidates(channel).map(normalize).filter(Boolean);
+ const status=document.getElementById('nowProgram');if(status)status.textContent='Finding TV stream for '+channel.name+'…';
+ castQueue=castQueue.catch(()=>{}).then(async()=>{
+  if(generation!==remoteGeneration||!castActive)return;
+  const tried=new Set();
+  async function attempt(candidates){
+  for(const href of candidates){
+   if(tried.has(href))continue;tried.add(href);
+   const u=new URL(href);
+   if(generation!==remoteGeneration||!castActive)return;
+   try{
+    const media=new chrome.cast.media.MediaInfo(u.href,/\.mp4(?:[?#]|$)/i.test(u.href)?'video/mp4':'application/x-mpegURL');
+    media.streamType=chrome.cast.media.StreamType.LIVE;
+    media.metadata=new chrome.cast.media.GenericMediaMetadata();media.metadata.title=channel.name;
+    const request=new chrome.cast.media.LoadRequest(media);request.autoplay=true;
+    await session.loadMedia(request);
+    await confirmTVPlayback(session);
+    if(generation!==remoteGeneration||!castActive)return false;
+    const mediaSession=session.getMediaSession();
+    if(mediaSession&&mediaSession.playerState==='IDLE'&&mediaSession.idleReason==='ERROR')continue;
+    if(generation!==remoteGeneration||!castActive)return;
+    state.currentChannel=channel;lastCastKey=channel.id+'|'+u.href;
+    const v=document.getElementById('inlineLive');if(v)v.pause();
+    const t=document.getElementById('nowChannel');if(t)t.textContent=channel.name;
+    const p=document.getElementById('nowProgram');if(p)p.textContent='Playing on your TV';
+    const b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','true');b.title='Casting to TV — press to disconnect';}window.veloraInstantGuide?.refresh();toast('Casting '+channel.name);return true;
+   }catch(e){}
+  }
+  return false;
+  }
+  if(await attempt(urls.slice(0,3)))return;
+  if(generation!==remoteGeneration||!castActive)return;
+  const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),8000);
+  let resolved=[];try{resolved=await v7ResolveCandidates(channel,ac.signal)}catch(e){}finally{clearTimeout(timer)}
+  if(await attempt([...new Set([...resolved.map(normalize).filter(Boolean),...urls])].slice(0,12)))return;
+  if(generation!==remoteGeneration||!castActive)return;
+  if(status)status.textContent='Unable to cast '+channel.name+' — choose another channel or retry.';
+  toast('This channel could not be loaded on your TV.');
+  if(!lastCastKey){castActive=false;window.cast?.framework?.CastContext.getInstance().endCurrentSession(true);document.getElementById('inlineLive')?.play().catch(()=>{});}
+
+ });
+ return castQueue;
+};
+window.addEventListener('click',function(e){
+ if(!castActive)return;
+ const ctl=e.target.closest?.('[data-v15-control]');if(!ctl)return;
+ const action=ctl.dataset.v15Control;
+ if(!['play','mute','vol-up','vol-down'].includes(action))return;
+ const session=window.cast?.framework?.CastContext.getInstance().getCurrentSession();if(!session)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const player=new cast.framework.RemotePlayer(),controller=new cast.framework.RemotePlayerController(player);
+ try{
+ if(action==='play')controller.playOrPause();
+ else if(action==='mute')controller.muteOrUnmute();
+ else {player.volumeLevel=Math.max(0,Math.min(1,player.volumeLevel+(action==='vol-up'?.1:-.1)));controller.setVolumeLevel();}
+ }catch(err){toast('TV control unavailable.');}
+},true);
+let pair=null, pairTimer=null;
+async function pairRequest(action,data={}){
+ const response=await fetch('/api/connect/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Connection failed');return result;
+}
+function pairDialog(tv){
+ const d=document.createElement('dialog');d.style.cssText='width:min(90vw,420px);padding:24px;border-radius:16px;background:#141b29;color:white;border:1px solid #526079';
+ const h=document.createElement('h2');h.textContent=tv?'Link your phone':'Link with TV code';d.appendChild(h);
+ const status=document.createElement('p');d.appendChild(status);
+ const close=document.createElement('button');close.textContent='Close';close.onclick=()=>d.remove();
+ if(tv){
+ status.textContent='Creating code…';
+ pairRequest('create').then(result=>{
+ pair={...result,tv:true,after:0};status.textContent='Enter this code on your phone: '+result.code;
+ clearTimeout(pairTimer);
+ async function poll(){
+ if(!pair?.tv)return;
+ try{const r=await pairRequest('poll',pair);if(r.paired)status.textContent='Phone connected. You can close this window.';
+ for(const cmd of r.commands){pair.after=cmd.seq;if(cmd.action==='channel')localSelect(cmd.id,true);else document.querySelector('[data-v15-control="'+cmd.action+'"]')?.click();}
+ pairTimer=setTimeout(poll,r.paired?1500:3000);
+ }catch(e){status.textContent='Connection ended. Create a new code.';pair=null;}
+ }poll();
+ }).catch(e=>status.textContent=e.message);
+ }else{
+ const input=document.createElement('input');input.placeholder='6-digit TV code';input.inputMode='numeric';input.maxLength=6;d.appendChild(input);
+ const join=document.createElement('button');join.textContent='Connect';join.onclick=async()=>{try{const code=input.value.trim();if(!/^\d{6}$/.test(code))throw Error('Enter six digits');const result=await pairRequest('join',{code});pair={code,token:result.token,tv:false};d.remove();toast('TV connected');if(state.currentChannel)await selectChannel(state.currentChannel.id,true);}catch(e){status.textContent=e.message}};d.appendChild(join);
+ }
+ d.appendChild(close);document.body.appendChild(d);d.showModal?d.showModal():d.setAttribute('open','');
+}
+const castSelect=selectChannel;
+selectChannel=async function(id,autoplay=true){
+ if(pair&&!pair.tv){try{await pairRequest('command',{...pair,action:'channel',id});const c=filteredChannels().find(c=>c.id===id);if(c){state.currentChannel=c;const t=document.getElementById('nowChannel');if(t)t.textContent=c.name;window.veloraInstantGuide?.refresh();}document.getElementById('inlineLive')?.pause();}catch(e){toast(e.message)}return;}
+ return castSelect(id,autoplay);
+};
+window.addEventListener('click',function(e){
+ if(!pair||pair.tv)return;
+ const ctl=e.target.closest?.('[data-v15-control]');const action=ctl?.dataset.v15Control;
+ if(!['play','mute','vol-up','vol-down'].includes(action))return;
+ e.preventDefault();e.stopImmediatePropagation();pairRequest('command',{...pair,action}).catch(e=>toast(e.message));
+},true);
+document.addEventListener('click',function(e){
+ if(e.target.closest('#veloraPair')){e.preventDefault();if(pair){const old=pair;pair=null;clearTimeout(pairTimer);pairRequest('close',old).catch(()=>{});toast('TV disconnected');}else pairDialog(new URLSearchParams(location.search).get('tv')==='1'||window.__VELORA_TV__===true);}
+});
+function help(message){
+ var old=document.getElementById('veloraCastHelp');if(old)old.remove();
+ var d=document.createElement('dialog');d.id='veloraCastHelp';d.style.cssText='width:min(90vw,380px);padding:24px;border:1px solid #526079;border-radius:16px;background:#141b29;color:white';
+ var h=document.createElement('h2');h.textContent='Cast to TV';d.appendChild(h);
+ var p=document.createElement('p');p.textContent=message||'No compatible TV connection available. Connect both devices to the same Wi-Fi and try again.';d.appendChild(p);
+ var b=document.createElement('button');b.textContent='Close';b.onclick=()=>d.remove();d.appendChild(b);const hint=document.createElement('p');hint.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'If AirPlay sends audio only, use Screen Mirroring from iPhone Control Centre with an AirPlay-compatible TV.':'For Samsung TVs without Chromecast, use Smart View from your phone Quick Settings if available.';d.appendChild(hint);document.body.appendChild(d);d.showModal();
+}
+document.addEventListener('click',function(e){
+ if(!e.target.closest('#veloraCast'))return;
+ var v=document.getElementById('inlineLive');
+ if(pair&&!pair.tv){const old=pair;pair=null;pairRequest('close',old).catch(()=>{});toast('TV disconnected');if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
+ if(castActive&&window.cast?.framework){castActive=false;remoteGeneration++;lastCastKey='';cast.framework.CastContext.getInstance().endCurrentSession(true);var b=document.getElementById('veloraCast');if(b){b.setAttribute('aria-pressed','false');b.title='Cast to TV';}if(state.currentChannel)localSelect(state.currentChannel.id,true);return;}
+ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(v&&appleMobile&&typeof v.webkitShowPlaybackTargetPicker==='function'&&!castContext?.getCurrentSession()){
+  v.setAttribute('x-webkit-airplay','allow');
+  try{v.webkitShowPlaybackTargetPicker();return}catch(e){}
+ }
+ if(v&&castContext){googleCast(v).catch(function(err){const code=String(err?.code||err).toLowerCase();if(code.includes('cancel'))return;help('Google Cast could not connect or start playback. Check that your TV supports Chromecast and both devices are on the same Wi-Fi, then retry.');});return;}
+ if(v&&/Android/i.test(navigator.userAgent)&&!window.chrome?.cast?.isAvailable){help('Google Cast is not ready in this browser. Open Velora in full Google Chrome (not an in-app browser), allow local network access if prompted, and retry.');return;}
+ if(v&&typeof v.webkitShowPlaybackTargetPicker==='function'){try{v.webkitShowPlaybackTargetPicker();return}catch(err){}}
+ if(v&&v.remote&&typeof v.remote.prompt==='function'&&v.currentSrc&&!/^blob:/.test(v.currentSrc)){
+ try{v.remote.prompt().catch(function(err){if(err.name!=='NotAllowedError'&&err.name!=='AbortError')help('Direct casting is unavailable for this stream or browser. Use screen mirroring instead.');});return}catch(err){}
+ }
+ help('Use your device’s built-in casting or screen mirroring to watch the current channel on your TV.');
+});
+})();
+}
+</script>
+<script src="cast-preview.js?v=1"></script>
+<script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<style>
+#app .mobileNav,#app .mainnav,#app .topActions,.installAppBtn{display:none!important}
+#app{padding-bottom:0!important}#app > .bcBuildCredit{margin-bottom:85px}
+#bcVeloraFloat{position:fixed;inset:auto 14px max(16px,env(safe-area-inset-bottom)) 14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;z-index:90}
+#bcVeloraFloat button,#bcVeloraFloat a{pointer-events:auto;color:white;background:#182238;border:1px solid #64759a;border-radius:24px;padding:12px 16px;font:600 14px system-ui;text-decoration:none}
+#bcVeloraFloat img{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle}
+#bcVeloraFloat .giaBtn{padding:5px 10px}
+#bcVeloraPanel{position:fixed;bottom:85px;right:14px;width:min(340px,calc(100vw - 28px));background:#151c2a;color:white;border:1px solid #64759a;border-radius:18px;padding:16px;z-index:91;box-sizing:border-box}
+#bcVeloraPanel input{width:100%;box-sizing:border-box;padding:10px;color:white;background:#090e18;border:1px solid #64759a;border-radius:8px}
+#bcVeloraPanel button{padding:9px;background:#293957;color:white;border:0;border-radius:8px}
+#bcVeloraPanel a{display:block;color:#c5d7ff;padding:9px}
+</style>
+<script>
+(()=>{if(new URLSearchParams(location.search).get('tv')==='1')return;
+const prior=showView;showView=function(name,...args){return prior.call(this,['search','mylist','settings','discover','home'].includes(name)?'live':name,...args)};
+const root=document.createElement('div');root.id='bcVeloraFloat';root.innerHTML='<button id="bcMore" aria-expanded="false">••• More</button><button class="giaBtn" id="bcGia" aria-expanded="false">Ask Gia <img src="https://beginningconcepts.org/assets/gia-avatar.jpg" alt=""></button>';document.body.append(root);
+const panel=document.createElement('section');panel.id='bcVeloraPanel';panel.hidden=true;document.body.append(panel);
+function close(){panel.hidden=true;root.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function open(mode){if(!panel.hidden&&panel.dataset.mode===mode){close();return}close();panel.dataset.mode=mode;panel.hidden=false;document.getElementById(mode==='gia'?'bcGia':'bcMore').setAttribute('aria-expanded','true');
+if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a>'+(window.__VELORA_TV__?'<a href="tv-setup.html">Install VELORA on a smart TV</a><a href="tv-lite.html?tv=1">Lightweight TV player</a>':'')+''+(new URLSearchParams(location.search).has('castPreview')?'<button id="bcCastReport">Casting report</button>':'')+'<button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
+else{
+panel.innerHTML='<button data-close>Close</button><h3>Gia · Velora assistant</h3><p id="bcReply" aria-live="polite">Ask me to play a channel, find news, mute or retry playback.</p><div id="giaResults"></div><form><input aria-label="Ask Gia" placeholder="Try: Put on TVJ" required><button type="submit">Send</button><button type="button" id="giaMic" aria-label="Speak to Gia">🎙</button></form><label><input type="checkbox" id="giaSpeak"> Speak replies</label>';
+const input=panel.querySelector('form input'),results=panel.querySelector('#giaResults');
+function reply(t){panel.querySelector('#bcReply').textContent=t;if(panel.querySelector('#giaSpeak').checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-JM';speechSynthesis.speak(u)}}
+function play(c){if(!document.getElementById('view-live')?.classList.contains('active'))document.querySelector('[data-view="live"]')?.click();if(!document.getElementById('inlineLive')){reply('Open Live TV first, then try again.');return}selectChannel(c.id,true);reply('Tuning in to '+c.name+'.');}
+const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function run(raw){results.replaceChildren();const q=norm(raw),v=document.getElementById('inlineLive'),c=state.currentChannel;const local=v&&!v.classList.contains('hidden');const channels=filteredChannels();
+if(/^(what.*watching|current channel|what is on now)/.test(q)){reply(c?'Selected channel: '+c.name+'. '+(c.now||'Programme details unavailable.'):'No channel selected.');return}
+if(/^(retry|try again|fix playback)/.test(q)){if(c)play(c);else reply('Choose a channel first.');return}
+if(/^(next|previous) channel/.test(q)){let i=channels.findIndex(x=>x.id===c?.id);if(channels.length)play(channels[(i+(q.startsWith('next')?1:-1)+channels.length)%channels.length]);return}
+if(/^(mute|unmute|pause|resume|volume|turn (up|down)|go fullscreen|fullscreen)/.test(q)){if(!local){reply('This control is available for direct video playback only. Use your TV remote when casting.');return}if(q==='mute'||q==='unmute'){v.muted=q==='mute';reply(v.muted?'Muted.':'Unmuted.')}else if(q==='pause'){v.pause();reply('Paused.')}else if(q==='resume'){v.play().then(()=>reply('Playing.')).catch(()=>reply('Tap the player to resume.'))}else if(q.includes('fullscreen')){if(v.requestFullscreen)v.requestFullscreen().catch(()=>reply('Fullscreen is unavailable on this device.'));else reply('Use the player fullscreen button.')}else{const n=q.match(/\d+/);v.volume=Math.max(0,Math.min(1,n?Number(n[0])/100:v.volume+(q.includes('down')?-.1:.1)));reply('Volume set to '+Math.round(v.volume*100)+' percent on this device.')}return}
+if(/cast|connect.*tv/.test(q)){reply('Use the Cast button on the player while connected to the same Wi-Fi as your TV.');return}
+if(/tonight|schedule|programme guide/.test(q)){reply('I do not have a verified programme schedule yet. I can find channels by name or category.');return}
+const term=norm(q.replace(/^(please )?(put on|play|watch|find me|find|show me|show|search for|switch to|tune in to)\s+/,'').replace(/\b(please|channels?|jamaican)\b/g,m=>m==='jamaican'?'jamaica':''));
+if(!term){reply('Tell me a channel name or category.');return}
+const matches=channels.filter(x=>norm([x.name,x.group,x.country,x.sourceName].join(' ')).includes(term));const exact=matches.find(x=>norm(x.name)===term)||matches.find(x=>norm(x.name).replace(/\s+\d+p$/,'')===term);
+if(exact){play(exact);return}if(matches.length===1){play(matches[0]);return}if(!matches.length){reply('I could not find that channel in the available catalogue. Try a shorter name.');return}
+reply('I found '+matches.length+' matching channels. Choose one below.');matches.slice(0,8).forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.name;b.onclick=()=>play(x);results.append(b)});
+}
+panel.querySelector('form').onsubmit=e=>{e.preventDefault();try{run(input.value)}catch(err){reply('Gia could not complete that action. Open Live TV and try again.')}input.value=''};
+panel.querySelector('#giaMic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){reply('Voice input is not supported in this browser. You can type your request.');return}try{const rec=new R();rec.lang='en-JM';rec.onresult=e=>{input.value=e.results[0][0].transcript;panel.querySelector('form').requestSubmit()};rec.onerror=()=>reply('Microphone unavailable. Check permission or type your request.');rec.start();reply('Listening…')}catch(e){reply('Microphone unavailable. Please type your request.')}};
+}
+panel.querySelector('[data-close]').onclick=close}
+root.querySelector('#bcMore').onclick=()=>open('more');root.querySelector('#bcGia').onclick=()=>open('gia');
+function sync(){const hide=!!document.fullscreenElement||!document.getElementById('app')||document.getElementById('app').classList.contains('hidden')||document.getElementById('playerOverlay')?.getAttribute('aria-hidden')==='false';root.hidden=hide;root.style.display=hide?'none':'flex';if(hide)close()}
+document.addEventListener('fullscreenchange',sync);new MutationObserver(sync).observe(document.getElementById('app'),{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe(document.getElementById('playerOverlay'),{attributes:true,attributeFilter:['aria-hidden']});sync();
+})();
+</script>
 </body>
 </html>

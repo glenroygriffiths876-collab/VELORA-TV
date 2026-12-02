@@ -61,3 +61,46 @@ body.tvMode .channelList button{min-height:54px}
   body.tvMode .mainnav button{min-height:52px;font-size:15px;padding:0 19px}
   body.tvMode .contentPage{padding-left:52px;padding-right:52px}
 }
+
+/* Shared main playback engine, fixed TV live layout only. */
+@media(min-width:701px) and (min-aspect-ratio:4/3){
+body.tvMode:has(#view-live.active),html.tvMode:has(#view-live.active){height:100%;overflow:hidden}
+body.tvMode #view-live.active{position:fixed;inset:82px 0 0;overflow:hidden;background:#080b16;z-index:10}
+body.tvMode #view-live.active .contentPage{height:100%;max-width:none;padding:12px 24px;overflow:hidden}
+body.tvMode #view-live.active .contentPage>.pageHead,body.tvMode #view-live.active .realSourceNote,body.tvMode #view-live.active .sourceGuide{display:none!important}
+body.tvMode #view-live.active .liveLayout{display:grid!important;grid-template-columns:minmax(0,35%) minmax(0,65%);gap:18px;height:100%;margin:0;overflow:hidden}
+body.tvMode #view-live.active .channelPane{display:flex;flex-direction:column;min-height:0;height:100%;position:static;overflow:hidden}
+body.tvMode #view-live.active .channelCats{max-height:90px;overflow:auto;flex-shrink:0}
+body.tvMode #view-live.active #channelList{flex:1;min-height:0;max-height:none;overflow-y:auto;padding:10px;overscroll-behavior:contain}
+body.tvMode #view-live.active .liveMain{min-width:0;min-height:0;overflow:hidden}
+body.tvMode #view-live.active .livePlayerCard{position:relative;top:auto;max-height:100%;overflow:auto}
+body.tvMode #view-live.active #inlineLive,body.tvMode #view-live.active #inlineLiveEmbed{width:100%;max-height:60vh;object-fit:contain}
+body.tvMode #view-live.active .channelRow:focus{transform:none}
+}
+
+/* Actual live interface: player and controls remain fixed, directory alone scrolls. */
+body:has(#view-live.active){overflow:hidden}
+#view-live.active:has(.veloraTvFirstWrap){position:fixed;inset:82px 0 0;overflow:hidden;z-index:10;background:#080b16}
+#view-live.active .contentPage.veloraTvFirstPage{height:100%;padding:8px 16px!important;overflow:hidden}
+#view-live.active .veloraTvFirstWrap{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#view-live.active .veloraTvPlayer,#view-live.active .veloraTvControls{flex:0 0 auto}
+#view-live.active .veloraTvStage{max-height:40vh;aspect-ratio:16/9}
+#view-live.active .veloraLiveSearchShell{flex:0 0 auto}
+#view-live.active .veloraLiveSearchShell.searching .channelList{max-height:18vh;overflow-y:auto}
+#view-live.active .veloraInstantGuide{display:flex!important;flex:1 1 0;min-height:0;flex-direction:column;overflow-y:auto;margin:6px 0;padding:10px;overscroll-behavior:contain}
+#view-live.active .veloraInstantRows{flex:1 0 auto;max-height:none;overflow:visible}
+#view-live.active .veloraInstantHead p{display:none}
+#view-live.active .veloraVerifiedGuide,#view-live.active .veloraStandbySection{display:none!important}
+@media(max-width:700px){#view-live.active:has(.veloraTvFirstWrap){inset:64px 0 70px}#view-live.active .veloraTvStage{max-height:32vh}#view-live.active .contentPage.veloraTvFirstPage{padding:4px 8px!important}}
+@media(min-width:701px) and (min-aspect-ratio:4/3){body.tvMode #view-live.active .veloraTvFirstWrap{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;max-width:none;width:100%}body.tvMode #view-live.active .veloraTvPlayer{grid-column:1;grid-row:1;align-self:start}body.tvMode #view-live.active .veloraTvStage{max-height:60vh}body.tvMode #view-live.active .veloraTvControls{grid-column:1;grid-row:2}body.tvMode #view-live.active .veloraLiveSearchShell{display:none}body.tvMode #view-live.active .veloraInstantGuide{grid-column:2;grid-row:1/3;height:100%;margin:0}body.tvMode #view-live.active .veloraInstantRows{grid-template-columns:1fr}}
+
+/* Give the single complete directory all remaining space. */
+#view-live.active #veloraVerifiedGuide,#view-live.active #veloraLiveSearchShell:not(.searching){display:none!important}
+body:has(#view-live.active)>.installAppBtn{display:none!important}
+#view-live.active .veloraInstantGuide{box-sizing:border-box;flex:1 1 0!important;min-height:0!important;overflow:auto!important;max-height:none!important}
+#view-live.active .veloraInstantRows{display:grid;flex:0 0 auto;overflow:visible!important;max-height:none!important}
+#view-live.active .veloraTvNow{min-height:0;padding:7px 10px}
+#view-live.active .veloraTvControls{margin:5px 0;gap:4px}
+#view-live.active .veloraInstantHead{display:none}
+#view-live.active .veloraInstantStatus{margin:4px 0}
+@media(max-width:760px){#view-live.active .veloraTvStage{max-height:25dvh}#view-live.active .veloraTvControls button{min-height:34px!important}#view-live.active .veloraInstantGuide{padding:7px;margin:4px 0}#view-live.active .veloraInstantRows{grid-template-columns:1fr}#view-live.active .veloraInstantChannel{min-height:42px}}

@@ -38,6 +38,20 @@
       '<div id="veloraInstantRows" class="veloraInstantRows"></div>'+
       '<button type="button" id="veloraInstantMore" class="veloraInstantMore" hidden>Show more channels</button>';
     shell.after(root);
+    root.addEventListener('scroll',function(){
+      if(root.scrollHeight-root.scrollTop-root.clientHeight<180 && shown<sortedChannels().length){
+        shown+=PAGE;render();
+      }
+    },{passive:true});
+    root.addEventListener('focusin',function(e){
+      const row=e.target.closest('.veloraInstantChannel');
+      if(row && row.parentElement.lastElementChild===row && shown<sortedChannels().length){
+        const channel=row.dataset.channel;
+        shown+=PAGE;render();
+        const next=Array.from(root.querySelectorAll('.veloraInstantChannel')).find(b=>b.dataset.channel===channel);
+        if(next)next.focus({preventScroll:true});
+      }
+    });
     return root;
   }
   function sortedChannels(){
@@ -72,14 +86,16 @@
         '<span class="veloraInstantChannelStatus '+className+'">'+clean(state)+'</span></button>';
     }).join('');
     const rows=root.querySelector('#veloraInstantRows');
+    const oldTop=root.scrollTop;
     if(rows&&rows.innerHTML!==html)rows.innerHTML=html||
       '<p class="veloraInstantEmpty">No channels match this filter. Try another category or name.</p>';
+    root.scrollTop=oldTop;
     const more=root.querySelector('#veloraInstantMore');
     if(more){more.hidden=all.length<=first.length;more.textContent='Show more · '+first.length.toLocaleString()+
       ' of '+all.length.toLocaleString()}
   }
   function stateChannelId(){return state.currentChannel?.id}
-  function resetFilter(){shown=PAGE}
+  function resetFilter(){shown=PAGE;const root=document.getElementById(id);if(root)root.scrollTop=0}
   const oldRender=renderLive;
   renderLive=function(){
     oldRender();
@@ -114,8 +130,7 @@
     if(e.target?.closest?.('#veloraInstantRows [data-channel]')){
       // Existing application click handler selects the requested channel.
       // Bring its player into view without overwriting the selection.
-      setTimeout(()=>document.querySelector('#view-live .veloraTvPlayer')?.scrollIntoView?.({
-        behavior:'smooth',block:'start'}),50);
+      // Player stays stationary; preserve directory position.
     }
   },true);
   window.veloraInstantGuide={refresh:render};

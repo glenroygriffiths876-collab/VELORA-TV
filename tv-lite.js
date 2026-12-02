@@ -11,6 +11,10 @@
   var sourceIndex = -1;
   var lastSource = '';
   var hasVideo = false;
+  var hls = null;
+  var attempt=0, recovered=false;
+  function playVideo(v,token){try{var p=v.play();if(p&&p['catch'])p['catch'](function(e){if(token!==attempt)return;if(e&&e.name==='NotAllowedError'){v.muted=true;try{var q=v.play();if(q&&q['catch'])q['catch'](function(){});}catch(ignore){}}});}catch(ignore){}}
+  function destroyHls(){ if(hls){var old=hls;hls=null;try{old.destroy();}catch(ignore){}} }
   var pendingTimer = 0;
   var showing = 60;
   var authBusy = false;
@@ -139,7 +143,9 @@
       if (!url || unique[url]) return;
       unique[url] = true; all.push(url);
     }
-    // Prefer Velora's own relay URLs before upstream direct links.
+    // Prefer explicitly designated public direct sources before relay fallback.
+    var direct = ch.clientUrls || [];
+    for (var d=0;d<direct.length;d++) if(/^https:\/\//i.test(direct[d])) add(direct[d]);
     add(ch.url);
     var sources = ch.sources || [];
     for (var i=0;i<sources.length;i++) add(sources[i].url);
@@ -150,11 +156,13 @@
   }
   function selectChannel(ch,playNow) {
     if (!ch) return;
+    attempt++; recovered=false;
     chosen = ch;
     sourceList = playableCandidates(ch);
     sourceIndex = -1;
     hasVideo = false;
     clearTimeout(pendingTimer);
+    destroyHls();
     try { el('tvVideo').pause(); el('tvVideo').removeAttribute('src'); el('tvVideo').load(); } catch (ignore) {}
     text('nowPlaying',channelLabel(ch));
     text('sourceInfo',sourceList.length + ' stream source(s). Select Play to test this TV\'s video decoder.');
@@ -163,33 +171,39 @@
     if (official) { el('officialLink').href = official; el('officialLink').className='btn secondary visible'; }
     else el('officialLink').className='btn secondary';
     el('playerArea').className = 'panel playerpanel visible';
-    renderChannels();
+    var list = el('channelList'), buttons = list.querySelectorAll('button');
+    for (var i=0;i<buttons.length;i++) buttons[i].className='channel'+(buttons[i].getAttribute('data-id')===String(ch.id)?' selected':'');
     if (playNow) startNextSource();
   }
   function startNextSource() {
     if (!chosen) return;
     clearTimeout(pendingTimer);
     hasVideo = false;
+    destroyHls();
+    var token=++attempt;
     sourceIndex++;
     if (sourceIndex >= sourceList.length) {
+      if(!recovered){recovered=true;request('GET','/api/channel/'+encodeURIComponent(chosen.id)+'/resolve',null,'',function(err,result){if(token!==attempt)return;var urls=(result&&result.urls)||[], added=0;for(var i=0;i<urls.length;i++){var u=apiPath(urls[i]);if(u&&sourceList.indexOf(u)<0){sourceList.push(u);added++;}}if(added)sourceIndex--;startNextSource();});return;}
       msg('playStatus','No source produced playable video. This TV browser may not support the channel format or source. Try another channel, or an Android TV streaming device.',true);
       text('sourceInfo','Selected channel: '+channelLabel(chosen)+'. No automatic channel switching.');
       return;
     }
     lastSource = sourceList[sourceIndex];
     var video = el('tvVideo');
-    try { video.pause(); video.src = lastSource; video.load(); } catch (ignore) {}
+    try { video.pause(); video.removeAttribute('src'); } catch (ignore) {}
+    var useHls = /\.m3u8(?:[?#]|$)|\/api\/public\//i.test(lastSource) && window.Hls && window.Hls.isSupported();
+    if(useHls){
+      var instance = new window.Hls({enableWorker:true,lowLatencyMode:true,maxBufferLength:12,startLevel:0,manifestLoadingTimeOut:7000,levelLoadingTimeOut:7000,fragLoadingTimeOut:7000}); hls=instance;
+      instance.on(window.Hls.Events.ERROR,function(event,data){if(hls===instance && data.fatal && token===attempt)setTimeout(function(){if(token===attempt)startNextSource();},100);});
+      instance.on(window.Hls.Events.MANIFEST_PARSED,function(){if(hls===instance)playVideo(video,token);});
+      instance.loadSource(lastSource);instance.attachMedia(video);
+    }else try { video.src = lastSource; video.load(); } catch (ignore) {}
     text('sourceInfo','Testing source '+(sourceIndex+1)+' of '+sourceList.length);
     msg('playStatus','Connecting to '+channelLabel(chosen)+'... Press Play if your TV blocks autoplay.',false);
-    try {
-      var promise = video.play();
-      if (promise && promise['catch']) promise['catch'](function () {
-        msg('playStatus','Press Play on the video controls if your TV requires a remote gesture.',false);
-      });
-    } catch (ignore2) {}
+    if (!useHls) playVideo(video,token);
     // A slow or unsupported stream should not leave an endless spinner.
     pendingTimer = setTimeout(function () {
-      if (!hasVideo && chosen) startNextSource();
+      if (!hasVideo && chosen && token===attempt) startNextSource();
     },18000);
   }
   function onVideoPlaying() {
@@ -202,7 +216,7 @@
       msg('playStatus','Audio may be playing, but this TV has not confirmed video decoding. Try next source if the screen stays black.',true);
   }
   function onVideoError() {
-    if (!chosen || sourceIndex<0) return;
+    if (!chosen || sourceIndex<0 || hls) return;
     clearTimeout(pendingTimer);
     startNextSource();
   }
@@ -235,15 +249,22 @@
     if (n<0) target=0;
     if (target < 0 || target>=items.length) return;
     if (e.preventDefault) e.preventDefault();
-    items[target].focus();
-    try { items[target].scrollIntoView(false); } catch (ignore) {}
+    var next=items[target], list=el('channelList');
+    try { next.focus({preventScroll:true}); } catch (ignore) { next.focus(); }
+    if(list.contains(next)){
+      var a=next.getBoundingClientRect(), b=list.getBoundingClientRect();
+      if(a.bottom>b.bottom-8)list.scrollTop+=a.bottom-b.bottom+8;
+      else if(a.top<b.top+8)list.scrollTop-=b.top-a.top+8;
+    }
+    if(window.innerWidth>700 && window.innerWidth/window.innerHeight>=4/3)window.scrollTo(0,0);
+    else try { next.scrollIntoView(false); } catch (ignore2) {}
   }
   function init() {
     el('showMore').onclick=function(){showing+=60;renderChannels();};
     el('searchChannels').onkeyup=function(){showing=60;renderChannels();};
     el('tvPlay').onclick = function () {
       if (!chosen) return;
-      if (sourceIndex<0) startNextSource();
+      if (sourceIndex<0 || sourceIndex>=sourceList.length) {sourceIndex=-1;recovered=false;startNextSource();}
       else {
         try { el('tvVideo').play(); } catch (ignore) {}
       }

@@ -36,7 +36,9 @@
     if(!el)return false;
     try{el.focus({preventScroll:true})}catch{el.focus()}
     markFocus(el);
-    try{el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch{}
+    const list=el.closest('#channelList');
+    if(list&&document.querySelector('#view-live.active')){const a=el.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.bottom>b.bottom-8)list.scrollTop+=a.bottom-b.bottom+8;else if(a.top<b.top+8)list.scrollTop-=b.top-a.top+8;}
+    else if(!document.querySelector('#view-live.active')||innerWidth<=700)try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}
     return true;
   }
 
