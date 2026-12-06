@@ -935,39 +935,55 @@ function rewriteHls(body,baseUrl){
   }).join('\n');
 }
 async function relayPublicUrl(req,res,target){
-  await assertSafeUrl(target);
-  const headers={};
-  if(req.headers.range)headers.range=req.headers.range;
+  const {request:httpsRequest}=await import('node:https');
+  const {pipeline}=await import('node:stream/promises');
   const ac=new AbortController();
-  res.once('close',()=>{if(!res.writableFinished)ac.abort()});
-  const r=await fetch(target,{headers,signal:ac.signal,redirect:'follow'});
-  const ct=(r.headers.get('content-type')||'').toLowerCase();
-  const isHls=ct.includes('mpegurl')||/\.m3u8(?:$|\?)/i.test(r.url||target);
-  if(isHls){
-    const body=await r.text();
-    const rewritten=rewriteHls(body,r.url||target);
-    res.writeHead(r.status,{
-      'content-type':'application/vnd.apple.mpegurl',
-      'cache-control':'no-store',
-      'access-control-allow-origin':'*'
-    });
-    return res.end(rewritten);
-  }
-  const outHeaders={'cache-control':'no-store','access-control-allow-origin':'*'};
-  for(const h of ['content-type','content-length','content-range','accept-ranges']){
-    const v=r.headers.get(h);if(v)outHeaders[h]=v;
-  }
-  res.writeHead(r.status,outHeaders);
-  if(!r.body)return res.end();
-  const reader=r.body.getReader();
-  while(true){
-    const {done,value}=await reader.read();if(done)break;
-    if(!res.write(Buffer.from(value)))await new Promise(ok=>res.once('drain',ok));
-  }
-  res.end();
+  const close=()=>{if(!res.writableFinished)ac.abort()};
+  res.once('close',close);
+  let upstream;
+  try{
+    let url=target;
+    for(let redirects=0;;redirects++){
+      await assertSafeUrl(url);
+      const parsed=new URL(url);
+      const headers={'accept-encoding':'identity'};
+      if(req.headers.range)headers.range=req.headers.range;
+      upstream=await new Promise((resolve,reject)=>{
+        const send=parsed.protocol==='https:'?httpsRequest:http.request;
+        const q=send(parsed,{headers,signal:ac.signal},resolve);
+        q.on('error',reject);
+        q.setTimeout(30000,()=>q.destroy(new Error('Upstream timeout')));
+        q.end();
+      });
+      if([301,302,303,307,308].includes(upstream.statusCode)&&upstream.headers.location){
+        const next=new URL(upstream.headers.location,url).toString();
+        upstream.destroy();
+        if(redirects>=5)throw new Error('Too many redirects');
+        url=next;continue;
+      }
+      break;
+    }
+    const ct=String(upstream.headers['content-type']||'').toLowerCase();
+    if(ct.includes('mpegurl')||/\.m3u8(?:$|\?)/i.test(url)){
+      const chunks=[];let bytes=0;
+      for await(const chunk of upstream){bytes+=chunk.length;if(bytes>MAX_PLAYLIST_BYTES)throw new Error('Playlist too large');chunks.push(chunk)}
+      if(res.destroyed)return;
+      res.writeHead(upstream.statusCode,{'content-type':'application/vnd.apple.mpegurl','cache-control':'no-store','access-control-allow-origin':'*'});
+      return res.end(rewriteHls(Buffer.concat(chunks).toString('utf8'),url));
+    }
+    const out={'cache-control':'no-store','access-control-allow-origin':'*'};
+    for(const h of ['content-type','content-length','content-range','accept-ranges'])if(upstream.headers[h])out[h]=upstream.headers[h];
+    if(res.destroyed)return;
+    res.writeHead(upstream.statusCode,out);
+    await pipeline(upstream,res);
+  }catch(e){
+    if(upstream)upstream.destroy();
+    if(ac.signal.aborted||res.destroyed)return;
+    console.warn('Public relay interrupted:',e.code||e.message);
+    if(!res.headersSent)return json(res,502,{error:'Stream temporarily unavailable'});
+    res.destroy();
+  }finally{res.removeListener('close',close)}
 }
-
-
 
 
 const PUBLIC_DISCOVERY_INDEXES=[
