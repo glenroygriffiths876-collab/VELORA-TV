@@ -406,7 +406,7 @@ const root=document.createElement('div');root.id='bcVeloraFloat';root.innerHTML=
 const panel=document.createElement('section');panel.id='bcVeloraPanel';panel.hidden=true;document.body.append(panel);
 function close(){panel.hidden=true;root.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function open(mode){if(!panel.hidden&&panel.dataset.mode===mode){close();return}close();panel.dataset.mode=mode;panel.hidden=false;document.getElementById(mode==='gia'?'bcGia':'bcMore').setAttribute('aria-expanded','true');
-if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a>'+(window.__VELORA_TV__?'<a href="tv-setup.html">Install VELORA on a smart TV</a><a href="tv-lite.html?tv=1">Lightweight TV player</a>':'')+''+(new URLSearchParams(location.search).get('castMode')!=='legacy'?'<a href="./tv-check.html">Test my TV</a><button id="bcPictureRetry">Sound only on TV?</button><button id="bcCastReport">Casting report</button>':'')+'<button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
+if(mode==='more'){panel.innerHTML='<button data-close>Close</button><h3>More</h3><a href="./?tv=1">Watch on TV</a><a href="https://beginningconcepts.org/">Beginning Concepts</a><a href="https://beginningconcepts.org/tools/">Free tools</a><a href="https://wa.me/18768910226">WhatsApp support</a>'+(window.__VELORA_TV__?'<a href="tv-lite.html?tv=1">Lightweight TV player</a>':'')+''+(new URLSearchParams(location.search).get('castMode')!=='legacy'?'<a href="./tv-check.html">Test my TV</a><button id="bcPictureRetry">Sound only on TV?</button><button id="bcCastReport">Casting report</button>':'')+'<button id="bcPrivateSettings">⚙ Settings</button><button id="bcShare">Share Velora</button><button id="bcKids">Switch Kids profile</button>';panel.querySelector('#bcPrivateSettings').onclick=()=>window.veloraPrivateSettings(panel);panel.querySelector('#bcShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Velora TV',url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast('Link copied')}}catch(e){}};panel.querySelector('#bcKids').onclick=()=>{document.getElementById('kidsMode')?.click();close()};}
 else{
 panel.innerHTML='<button data-close>Close</button><h3>Gia · Velora assistant</h3><p id="bcReply" aria-live="polite">Ask me to play a channel, find news, mute or retry playback.</p><div id="giaResults"></div><form><input aria-label="Ask Gia" placeholder="Try: Put on TVJ" required><button type="submit">Send</button><button type="button" id="giaMic" aria-label="Speak to Gia">🎙</button></form><label><input type="checkbox" id="giaSpeak"> Speak replies</label>';
 const input=panel.querySelector('form input'),results=panel.querySelector('#giaResults');
@@ -433,6 +433,38 @@ panel.querySelector('[data-close]').onclick=close}
 root.querySelector('#bcMore').onclick=()=>open('more');root.querySelector('#bcGia').onclick=()=>open('gia');
 function sync(){const hide=!!document.fullscreenElement||!document.getElementById('app')||document.getElementById('app').classList.contains('hidden')||document.getElementById('playerOverlay')?.getAttribute('aria-hidden')==='false';root.hidden=hide;root.style.display=hide?'none':'flex';if(hide)close()}
 document.addEventListener('fullscreenchange',sync);new MutationObserver(sync).observe(document.getElementById('app'),{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe(document.getElementById('playerOverlay'),{attributes:true,attributeFilter:['aria-hidden']});sync();
+})();
+</script>
+
+<script>
+(()=>{
+let promptEvent=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;});
+window.veloraPrivateSettings=function(panel){
+ panel.innerHTML='<button id="privateClose">Close</button><h3>Settings</h3><button id="privateAccess">Private Access</button>';
+ panel.querySelector('#privateClose').onclick=()=>document.getElementById('bcMore').click();
+ panel.querySelector('#privateAccess').onclick=()=>{
+ panel.innerHTML='<button id="privateBack">Back</button><h3>Private Access</h3><form id="privateForm"><label for="privateCode">Access code</label><input id="privateCode" type="password" autocomplete="off" required><button type="submit">Unlock</button><p id="privateStatus" role="status"></p></form>';
+ panel.querySelector('#privateBack').onclick=()=>window.veloraPrivateSettings(panel);
+ panel.querySelector('#privateForm').onsubmit=e=>{
+ e.preventDefault();
+ if(panel.querySelector('#privateCode').value.trim()!==String.fromCharCode(68,117,114,114,97,110,105)){panel.querySelector('#privateStatus').textContent='Incorrect access code.';return;}
+ if(!document.querySelector('link[rel="manifest"]')){const l=document.createElement('link');l.rel='manifest';l.href='./manifest.json';document.head.append(l);}
+ panel.innerHTML='<button id="privateBack">Back</button><h3>Install VELORA</h3><button id="privateInstall">Install VELORA</button><p id="privateStatus" role="status">Choose Install to add VELORA to your device.</p>';
+ panel.querySelector('#privateBack').onclick=()=>window.veloraPrivateSettings(panel);
+ panel.querySelector('#privateInstall').onclick=async()=>{
+ const status=panel.querySelector('#privateStatus');
+ if(promptEvent){const p=promptEvent;promptEvent=null;try{await p.prompt();const result=await p.userChoice;status.textContent=result.outcome==='accepted'?'Installation accepted.':'Installation cancelled.';return;}catch(e){}}
+ const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){status.textContent='In Safari, tap Share, then Add to Home Screen.';}
+ else if(/Macintosh/i.test(ua)&&!/Chrome|Edg/i.test(ua)){status.textContent='In Safari, choose File, then Add to Dock.';}
+ else if(/Android TV|Google TV|GoogleTV|AFT|Tizen|webOS|SMART-TV|JVC/i.test(ua)){status.textContent='This TV may not support web app installation. Use its browser menu or TV mode.';}
+ else{status.textContent='Open your browser menu and choose Install app or Add to Home screen. If unavailable, try Chrome or Edge.';}
+ };
+ };
+ panel.querySelector('#privateCode').focus();
+ };
+};
 })();
 </script>
 </body>
