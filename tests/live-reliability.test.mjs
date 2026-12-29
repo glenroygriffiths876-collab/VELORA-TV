@@ -88,11 +88,19 @@ test('relay survives completed request and aborts only unfinished response disco
   const req=new EventEmitter();req.headers={};const res=new EventEmitter();res.writableFinished=false;
   let signal,release;const started=new Promise(r=>release=r);
   res.writeHead=()=>{};res.end=()=>{res.writableFinished=true};
-  const c={AbortController,Buffer,assertSafeUrl:async()=>{},rewriteHls:b=>b,
-   fetch:async(_url,opts)=>{signal=opts.signal;release();await new Promise(r=>setImmediate(r));
-    assert.equal(signal.aborted,disconnect);return {status:200,url:'https://example.com/a.m3u8',headers:new Headers({'content-type':'application/vnd.apple.mpegurl'}),text:async()=>'#EXTM3U'};}};
-  vm.createContext(c);vm.runInContext(fn,c);const pending=c.relayPublicUrl(req,res,'https://example.com/a.m3u8');
-  await started;req.emit('close');assert.equal(signal.aborted,false);if(disconnect)res.emit('close');await pending;
+  const http={request(_url,opts,respond){
+    signal=opts.signal;
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.end=()=>{release();setImmediate(()=>{
+      if(signal.aborted){request.emit('error',new Error('aborted'));return}
+      respond({statusCode:200,headers:{},async *[Symbol.asyncIterator](){yield Buffer.from('#EXTM3U')}});
+    })};
+    return request;
+  }};
+  const relay=new Function('http','assertSafeUrl','rewriteHls','MAX_PLAYLIST_BYTES',fn+'\nreturn relayPublicUrl;')(http,async()=>{},body=>body,4096);
+  const pending=relay(req,res,'http://example.test/a.m3u8');
+  await started;req.emit('close');assert.equal(signal.aborted,false);if(disconnect)res.emit('close');assert.equal(signal.aborted,disconnect);await pending;assert.equal(res.writableFinished,!disconnect);
  }
 });
 

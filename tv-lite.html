@@ -34,6 +34,8 @@ video{display:block;width:100%;min-height:190px;max-height:65vh;background:#000;
 header .veloraTvBy{font-size:11px;color:#a9b9dc;text-decoration:none;letter-spacing:.02em}header .veloraTvBy:focus,header .veloraTvBy:hover{color:#fff;text-decoration:underline}
 @media (min-width: 701px) and (min-aspect-ratio: 4/3){
 html,body{height:100%;overflow:hidden}body{padding:0}header{height:12vh;padding:1vh 3vw}header strong{font-size:4vh}header small{font-size:2vh}main{max-width:none;height:88vh;padding:1vh 3vw}#viewer.visible{height:100%}#viewer>.panel{display:none}.tvcolumns{display:flex;height:100%;gap:2vw;overflow:hidden}.leftcol{display:block;width:65%;min-width:0}.rightcol{display:block;width:35%;min-width:0;min-height:0}.rightcol>.panel{height:100%;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:1.5vh 1vw}.rightcol h2{margin:0 0 1vh}.rightcol label{margin:0 0 .5vh}#channelList{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:1vh 0;padding:8px;overscroll-behavior:contain}.channel{min-height:7vh;padding:1vh 1vw}.leftcol .panel{margin:0;padding:1.5vh 1vw}.leftcol video{min-height:0;height:48vh;max-height:48vh}#nowPlaying{margin:0 0 1vh}.notice,.actions{margin:1vh 0}.actions button,.actions a{min-height:0;padding:1vh 1vw;font-size:2.2vh}main>.footer{display:none}#showMore{margin:0;min-height:0;padding:1vh}#sourceInfo{font-size:1.8vh}}
+#tvVideo.watching{position:fixed;top:0;left:0;width:100%;height:100%;max-height:none;min-height:0;z-index:1000;background:#000}
+#guideReturn{display:none;position:fixed;right:2%;top:2%;z-index:1001;opacity:.65;font-size:15px;min-height:0;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -51,7 +53,8 @@ html,body{height:100%;overflow:hidden}body{padding:0}header{height:12vh;padding:
 <div id="playerArea" class="panel playerpanel">
 <div id="nowPlaying">TVJ</div>
 <video id="tvVideo" controls preload="none" playsinline></video>
-<div id="playStatus" class="notice" role="status">Choose Play to start watching.</div>
+<button id="guideReturn" type="button">Channel guide</button>
+<div id="playStatus" class="notice" role="status">Starting Live TV...</div>
 <div class="actions">
 <button id="tvPlay" type="button">▶ Play</button>
 <button id="trySource" type="button" class="secondary">Try next source</button>
@@ -76,6 +79,6 @@ html,body{height:100%;overflow:hidden}body{padding:0}header{height:12vh;padding:
 <p class="footer"><a class="bcBuildCredit" href="https://beginningconcepts.org/" target="_blank" rel="noopener noreferrer" aria-label="Made by Beginning Concepts — visit the business website"><img src="https://beginningconcepts.org/assets/brand-logo.webp" alt="" loading="lazy" aria-hidden="true"><span>Made by <strong>Beginning Concepts</strong></span></a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
-<script src="tv-lite.js?v=6"></script>
+<script src="tv-lite.js?v=7"></script>
 </body>
 </html>

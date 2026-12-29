@@ -13,7 +13,25 @@
   var hasVideo = false;
   var hls = null;
   var attempt=0, recovered=false;
-  function playVideo(v,token){try{var p=v.play();if(p&&p['catch'])p['catch'](function(e){if(token!==attempt)return;if(e&&e.name==='NotAllowedError'){v.muted=true;try{var q=v.play();if(q&&q['catch'])q['catch'](function(){});}catch(ignore){}}});}catch(ignore){}}
+  function playVideo(video,token) {
+    function promptForPlay() {
+      if (token !== attempt) return;
+      clearTimeout(pendingTimer);
+      text('guideReturn','Press OK to play');
+    }
+    try {
+      var result = video.play();
+      if (result && result['catch']) result['catch'](function (error) {
+        if (token !== attempt || !error || error.name !== 'NotAllowedError') return;
+        video.muted = true;
+        text('guideReturn','Press OK for sound');
+        try {
+          var mutedResult = video.play();
+          if (mutedResult && mutedResult['catch']) mutedResult['catch'](promptForPlay);
+        } catch (ignore) { promptForPlay(); }
+      });
+    } catch (ignore) { promptForPlay(); }
+  }
   function destroyHls(){ if(hls){var old=hls;hls=null;try{old.destroy();}catch(ignore){}} }
   var pendingTimer = 0;
   var showing = 60;
@@ -68,7 +86,7 @@
     display('viewer',true);
     el('viewer').className='visible';
     text('viewerName','Viewer');
-    msg('playStatus','Select Play to watch. Unsupported TV formats will be reported.',false);
+    msg('playStatus','Loading Live TV...',false);
     loadChannels();
   }
   function tvj(ch) {
@@ -93,7 +111,10 @@
       showing = 60;
       text('catalogueStatus',channels.length + ' channels in the directory. Availability is confirmed by playback on this TV.');
       renderChannels();
-      if (!chosen) selectChannel(channels[0],false);
+      if (!chosen) {
+        selectChannel(channels[0],true);
+        fullscreen();
+      }
       else {
         for (var i=0;i<channels.length;i++) if (channels[i].id === chosen.id) {
           chosen = channels[i];
@@ -184,6 +205,7 @@
     sourceIndex++;
     if (sourceIndex >= sourceList.length) {
       if(!recovered){recovered=true;request('GET','/api/channel/'+encodeURIComponent(chosen.id)+'/resolve',null,'',function(err,result){if(token!==attempt)return;var urls=(result&&result.urls)||[], added=0;for(var i=0;i<urls.length;i++){var u=apiPath(urls[i]);if(u&&sourceList.indexOf(u)<0){sourceList.push(u);added++;}}if(added)sourceIndex--;startNextSource();});return;}
+      if (el('tvVideo').className === 'watching') showGuide();
       msg('playStatus','No source produced playable video. This TV browser may not support the channel format or source. Try another channel, or an Android TV streaming device.',true);
       text('sourceInfo','Selected channel: '+channelLabel(chosen)+'. No automatic channel switching.');
       return;
@@ -207,6 +229,7 @@
     },18000);
   }
   function onVideoPlaying() {
+    text('guideReturn',el('tvVideo').muted ? 'Press OK for sound' : 'Channel guide');
     clearTimeout(pendingTimer);
     hasVideo = true;
     var v = el('tvVideo');
@@ -222,15 +245,44 @@
   }
   function fullscreen() {
     var v = el('tvVideo');
-    try {
-      if (v.requestFullscreen) v.requestFullscreen();
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-      else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
-      else msg('playStatus','Fullscreen is controlled by your TV browser.',false);
-    } catch (ignore) { msg('playStatus','Fullscreen is not supported by this TV browser.',true); }
+    v.className = 'watching';
+    el('guideReturn').style.display = 'block';
+    el('guideReturn').focus();
+    var request = v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen || v.msRequestFullscreen;
+    if (request) {
+      try {
+        var result = request.call(v);
+        if (result && result['catch']) result['catch'](function () {});
+      } catch (ignore) {}
+    }
+  }
+  function showGuide() {
+    el('tvVideo').className = '';
+    el('guideReturn').style.display = 'none';
+    el('searchChannels').focus();
+  }
+  function watchingAction() {
+    var video = el('tvVideo');
+    if (video.paused || video.muted) {
+      video.muted = false;
+      text('guideReturn','Channel guide');
+      playVideo(video,attempt);
+      fullscreen();
+    } else showGuide();
   }
   function remoteKeys(e) {
     var key = e.key || '';
+    var video = el('tvVideo');
+    if (video.className === 'watching') {
+      if (key === 'Escape' || key === 'Backspace' || e.keyCode === 461 || e.keyCode === 10009) {
+        if (e.preventDefault) e.preventDefault();
+        showGuide();
+      } else if (key === 'Enter' || e.keyCode === 13) {
+        if (e.preventDefault) e.preventDefault();
+        watchingAction();
+      }
+      return;
+    }
     if (e.keyCode === 40 || key === 'Down') key = 'ArrowDown';
     if (e.keyCode === 38 || key === 'Up') key = 'ArrowUp';
     if (e.keyCode === 13 && !key) key = 'Enter';
@@ -271,6 +323,14 @@
     };
     el('trySource').onclick=startNextSource;
     el('tvFull').onclick=fullscreen;
+    el('guideReturn').onclick=watchingAction;
+    function nativeExit() {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) showGuide();
+    }
+    document.addEventListener('fullscreenchange',nativeExit,false);
+    document.addEventListener('webkitfullscreenchange',nativeExit,false);
+    document.addEventListener('MSFullscreenChange',nativeExit,false);
+    el('tvVideo').addEventListener('webkitendfullscreen',showGuide,false);
     el('tvVideo').addEventListener('playing',onVideoPlaying,false);
     el('tvVideo').addEventListener('error',onVideoError,false);
     document.addEventListener('keydown',remoteKeys,false);

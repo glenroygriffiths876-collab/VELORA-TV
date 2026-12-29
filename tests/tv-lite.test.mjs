@@ -23,6 +23,7 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
       focus(){},
       scrollIntoView(){},
       addEventListener(type,handler){listeners[id+':'+type]=handler},
+      querySelectorAll(){return this.children},
       querySelector(){return {disabled:false}},
       pause(){},load(){},play(){this.plays=(this.plays||0)+1},removeAttribute(k){if(k==='src')this.src=''}
     };
@@ -31,7 +32,7 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
   const ids=['auth','loginFormLite','registration','loginIdentity','loginPass','regName',
    'regUser','regEmail','regPass','authStatus','viewer','viewerName','catalogueStatus',
    'channelList','channelCount','showMore','searchChannels','playerArea','nowPlaying','tvVideo',
-   'playStatus','sourceInfo','officialLink','tvPlay','trySource','tvFull','signOut','showRegistration','backLogin'];
+   'playStatus','sourceInfo','officialLink','tvPlay','trySource','tvFull','guideReturn','signOut','showRegistration','backLogin'];
   const elements={};
   for(const id of ids)elements[id]=node(id);
   for(const id of ['loginIdentity','loginPass','regName','regUser','regEmail','regPass','searchChannels']) elements[id].tagName='INPUT';
@@ -75,9 +76,9 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
 
 test('standalone TV page is deployable without modern app bundles',()=>{
   assert.match(index,/tv-lite\.html\?tv=1/);
-  assert.match(html,/<script src="tv-lite\.js\?v=6"><\/script>/);
+  assert.match(html,/<script src="tv-lite\.js\?v=7"><\/script>/);
   assert.match(sw,/tv-lite\.html/);
-  assert.match(sw,/tv-lite\.js\?v=6/);
+  assert.match(sw,/tv-lite\.js\?v=7/);
   assert.doesNotMatch(html,/app\.js|auth-client\.js|real-v7-ingest\.js/);
   assert.doesNotMatch(js,/\b(?:const|let|async)\b|=>|\?\.|\?\?/);
 });
@@ -89,7 +90,11 @@ test('saved profile restores on Lite, opens independent viewer and makes TVJ fir
   assert.equal(h.elements.nowPlaying.textContent,'TVJ');
   assert.equal(h.elements.channelList.children[0].getAttribute('data-id'),'jm_tvj_direct');
   assert.equal(h.elements.playerArea.className,'panel playerpanel visible');
-  assert.equal(h.elements.tvVideo.src,'');
+  assert.match(h.elements.tvVideo.src,/jm_tvj_direct\/0$/);
+  assert.equal(h.elements.tvVideo.plays,1);
+  assert.equal(h.elements.tvVideo.className,'watching');
+  h.elements.guideReturn.onclick();
+  assert.equal(h.elements.tvVideo.className,'');
   assert.ok(!h.calls.some(x=>x.url.includes('/api/auth/')));
   assert.ok(h.calls.some(x=>x.url.endsWith('/api/live/lineup')));
 });

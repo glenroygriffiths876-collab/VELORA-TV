@@ -14,7 +14,7 @@ const workflow=fs.readFileSync(new URL('../.github/workflows/deploy-v4.yml',impo
 
 test('TV setup guide is accessible without using bookmark menus',()=>{
   assert.match(lite,/id="tvInstallNav" href="tv-setup.html">Install on TV/);
-  assert.match(index,/href="tv-setup.html">Install VELORA on a smart TV/);
+  assert.match(index,/href="https:\/\/beginningconcepts\.org\/">Install Beginning Concepts for Live TV/);
   assert.match(html,/href="downloads\/VELORA-TV.apk"/);
   assert.match(html,/href="tv-lite.html\?tv=1"/);
   assert.match(html,/id="chooseAndroid"/);
