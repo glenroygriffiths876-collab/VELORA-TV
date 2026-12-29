@@ -76,9 +76,9 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
 
 test('standalone TV page is deployable without modern app bundles',()=>{
   assert.match(index,/tv-lite\.html\?tv=1/);
-  assert.match(html,/<script src="tv-lite\.js\?v=7"><\/script>/);
+  assert.match(html,/<script src="tv-lite\.js\?v=8"><\/script>/);
   assert.match(sw,/tv-lite\.html/);
-  assert.match(sw,/tv-lite\.js\?v=7/);
+  assert.match(sw,/tv-lite\.js\?v=8/);
   assert.doesNotMatch(html,/app\.js|auth-client\.js|real-v7-ingest\.js/);
   assert.doesNotMatch(js,/\b(?:const|let|async)\b|=>|\?\.|\?\?/);
 });
@@ -92,7 +92,15 @@ test('saved profile restores on Lite, opens independent viewer and makes TVJ fir
   assert.equal(h.elements.playerArea.className,'panel playerpanel visible');
   assert.match(h.elements.tvVideo.src,/jm_tvj_direct\/0$/);
   assert.equal(h.elements.tvVideo.plays,1);
-  assert.equal(h.elements.tvVideo.className,'watching');
+  const video=h.elements.tvVideo;
+  assert.notEqual(video.className,'watching');
+  Object.assign(video,{readyState:3,currentTime:0,videoWidth:1920,videoHeight:1080});
+  h.listeners['tvVideo:playing']();
+  h.listeners['tvVideo:timeupdate']();
+  assert.notEqual(video.className,'watching');
+  video.currentTime=0.3;
+  h.listeners['tvVideo:timeupdate']();
+  assert.equal(video.className,'watching');
   h.elements.guideReturn.onclick();
   assert.equal(h.elements.tvVideo.className,'');
   assert.ok(!h.calls.some(x=>x.url.includes('/api/auth/')));

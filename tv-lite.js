@@ -11,12 +11,20 @@
   var sourceIndex = -1;
   var lastSource = '';
   var hasVideo = false;
+  var expandOnPlayback = false;
+  var needsGesture = false;
+  var retryTimer = 0;
+  var firstPosition = null;
   var hls = null;
   var attempt=0, recovered=false;
   function playVideo(video,token) {
     function promptForPlay() {
       if (token !== attempt) return;
+      needsGesture = true;
+      clearTimeout(retryTimer);
       clearTimeout(pendingTimer);
+      msg('playStatus','Your TV requires one press. Press OK to play.',false);
+      el('tvPlay').focus();
       text('guideReturn','Press OK to play');
     }
     try {
@@ -112,8 +120,8 @@
       text('catalogueStatus',channels.length + ' channels in the directory. Availability is confirmed by playback on this TV.');
       renderChannels();
       if (!chosen) {
+        expandOnPlayback = true;
         selectChannel(channels[0],true);
-        fullscreen();
       }
       else {
         for (var i=0;i<channels.length;i++) if (channels[i].id === chosen.id) {
@@ -177,6 +185,7 @@
   }
   function selectChannel(ch,playNow) {
     if (!ch) return;
+    if (chosen) expandOnPlayback = false;
     attempt++; recovered=false;
     chosen = ch;
     sourceList = playableCandidates(ch);
@@ -200,6 +209,9 @@
     if (!chosen) return;
     clearTimeout(pendingTimer);
     hasVideo = false;
+    needsGesture = false;
+    firstPosition = null;
+    clearTimeout(retryTimer);
     destroyHls();
     var token=++attempt;
     sourceIndex++;
@@ -222,21 +234,37 @@
     }else try { video.src = lastSource; video.load(); } catch (ignore) {}
     text('sourceInfo','Testing source '+(sourceIndex+1)+' of '+sourceList.length);
     msg('playStatus','Connecting to '+channelLabel(chosen)+'... Press Play if your TV blocks autoplay.',false);
+    armStartupTimer(token);
+    retryTimer = setTimeout(function () {
+      if (token !== attempt || hasVideo || needsGesture || !video.paused) return;
+      video.muted = true;
+      playVideo(video,token);
+    },4500);
     if (!useHls) playVideo(video,token);
-    // A slow or unsupported stream should not leave an endless spinner.
+  }
+  function armStartupTimer(token) {
+    clearTimeout(pendingTimer);
     pendingTimer = setTimeout(function () {
-      if (!hasVideo && chosen && token===attempt) startNextSource();
+      if (!hasVideo && !needsGesture && chosen && token === attempt) startNextSource();
     },18000);
   }
-  function onVideoPlaying() {
-    text('guideReturn',el('tvVideo').muted ? 'Press OK for sound' : 'Channel guide');
-    clearTimeout(pendingTimer);
+  function onVideoProgress() {
+    var video = el('tvVideo');
+    if (hasVideo || sourceIndex < 0 || video.paused || video.readyState < 2 ||
+        !video.videoWidth || !video.videoHeight) return;
+    if (firstPosition === null || video.currentTime <= firstPosition) {
+      firstPosition = video.currentTime;
+      return;
+    }
     hasVideo = true;
-    var v = el('tvVideo');
-    if (v.videoWidth > 0 && v.videoHeight > 0)
-      msg('playStatus','Playing '+channelLabel(chosen)+' on this TV.',false);
-    else
-      msg('playStatus','Audio may be playing, but this TV has not confirmed video decoding. Try next source if the screen stays black.',true);
+    clearTimeout(pendingTimer);
+    clearTimeout(retryTimer);
+    text('guideReturn',video.muted ? 'Press OK for sound' : 'Channel guide');
+    msg('playStatus','Playing '+channelLabel(chosen)+' on this TV.',false);
+    if (expandOnPlayback) {
+      expandOnPlayback = false;
+      fullscreen();
+    }
   }
   function onVideoError() {
     if (!chosen || sourceIndex<0 || hls) return;
@@ -318,7 +346,10 @@
       if (!chosen) return;
       if (sourceIndex<0 || sourceIndex>=sourceList.length) {sourceIndex=-1;recovered=false;startNextSource();}
       else {
-        try { el('tvVideo').play(); } catch (ignore) {}
+        needsGesture = false;
+        el('tvVideo').muted = false;
+        armStartupTimer(attempt);
+        playVideo(el('tvVideo'),attempt);
       }
     };
     el('trySource').onclick=startNextSource;
@@ -331,7 +362,8 @@
     document.addEventListener('webkitfullscreenchange',nativeExit,false);
     document.addEventListener('MSFullscreenChange',nativeExit,false);
     el('tvVideo').addEventListener('webkitendfullscreen',showGuide,false);
-    el('tvVideo').addEventListener('playing',onVideoPlaying,false);
+    el('tvVideo').addEventListener('playing',onVideoProgress,false);
+    el('tvVideo').addEventListener('timeupdate',onVideoProgress,false);
     el('tvVideo').addEventListener('error',onVideoError,false);
     document.addEventListener('keydown',remoteKeys,false);
     enterPublic();
