@@ -17,6 +17,42 @@
   var firstPosition = null;
   var hls = null;
   var attempt=0, recovered=false;
+  var joinLivePending = false;
+  var pageWasHidden = false;
+  function joinLive() {
+    if (!joinLivePending) return;
+    var video = el('tvVideo');
+    var ranges = video.seekable;
+    if (!ranges || !ranges.length) return;
+    var target;
+    if (hls) {
+      var level = hls.levels && hls.levels[hls.currentLevel];
+      if (!level || !level.details || !level.details.live) return;
+      target = hls.liveSyncPosition;
+      if (typeof target !== 'number' || !isFinite(target)) return;
+    } else {
+      if (video.duration !== Infinity) return;
+      target = ranges.end(ranges.length - 1) - 3;
+    }
+    var last = ranges.length - 1;
+    target = Math.max(ranges.start(last),Math.min(target,ranges.end(last)));
+    try {
+      if (video.currentTime < target - 1) video.currentTime = target;
+      joinLivePending = false;
+    } catch (ignore) {}
+  }
+  function hidePage() { pageWasHidden = true; }
+  function returnToLive() {
+    if (!pageWasHidden || document.hidden || document.webkitHidden) return;
+    pageWasHidden = false;
+    if (!chosen || sourceIndex < 0 || sourceIndex >= sourceList.length) return;
+    sourceIndex--;
+    startNextSource();
+  }
+  function visibilityChanged() {
+    if (document.hidden || document.webkitHidden) hidePage();
+    else returnToLive();
+  }
   function playVideo(video,token) {
     function promptForPlay() {
       if (token !== attempt) return;
@@ -211,6 +247,7 @@
     hasVideo = false;
     needsGesture = false;
     firstPosition = null;
+    joinLivePending = true;
     clearTimeout(retryTimer);
     destroyHls();
     var token=++attempt;
@@ -249,6 +286,7 @@
     },18000);
   }
   function onVideoProgress() {
+    joinLive();
     var video = el('tvVideo');
     if (hasVideo || sourceIndex < 0 || video.paused || video.readyState < 2 ||
         !video.videoWidth || !video.videoHeight) return;
@@ -365,6 +403,17 @@
     el('tvVideo').addEventListener('playing',onVideoProgress,false);
     el('tvVideo').addEventListener('timeupdate',onVideoProgress,false);
     el('tvVideo').addEventListener('error',onVideoError,false);
+    el('tvVideo').addEventListener('loadedmetadata',joinLive,false);
+    el('tvVideo').addEventListener('canplay',joinLive,false);
+    document.addEventListener('visibilitychange',visibilityChanged,false);
+    document.addEventListener('webkitvisibilitychange',visibilityChanged,false);
+    if (window.addEventListener) {
+      window.addEventListener('pagehide',hidePage,false);
+      window.addEventListener('pageshow',function (event) {
+        if (event.persisted && !pageWasHidden) joinLivePending = true;
+        returnToLive();
+      },false);
+    }
     document.addEventListener('keydown',remoteKeys,false);
     enterPublic();
   }
