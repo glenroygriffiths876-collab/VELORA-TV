@@ -71,14 +71,14 @@ function boot({savedToken='shared-profile-token', failMe=false}={}) {
     setTimeout:()=>1,clearTimeout:()=>{},window:{},location:{}};
   sandbox.window=sandbox;
   vm.runInNewContext(js,sandbox,{filename:'tv-lite.js'});
-  return {elements,storage,calls,listeners};
+  return {elements,storage,calls,listeners,document};
 }
 
 test('standalone TV page is deployable without modern app bundles',()=>{
   assert.match(index,/tv-lite\.html\?tv=1/);
-  assert.match(html,/<script src="tv-lite\.js\?v=8"><\/script>/);
+  assert.match(html,/<script src="tv-lite\.js\?v=9"><\/script>/);
   assert.match(sw,/tv-lite\.html/);
-  assert.match(sw,/tv-lite\.js\?v=8/);
+  assert.match(sw,/tv-lite\.js\?v=9/);
   assert.doesNotMatch(html,/app\.js|auth-client\.js|real-v7-ingest\.js/);
   assert.doesNotMatch(js,/\b(?:const|let|async)\b|=>|\?\.|\?\?/);
 });
@@ -129,4 +129,23 @@ test('old session token does not block public Live TV',()=>{
   assert.equal(h.elements.viewer.style.display,'block');
   assert.ok(!h.calls.some(x=>x.url.includes('/api/auth/')));
   assert.equal(h.elements.channelList.children[0].getAttribute('data-id'),'jm_tvj_direct');
+});
+
+test('reopening a live channel retunes the same source and joins its refreshed window',()=>{
+  const h=boot(), video=h.elements.tvVideo, source=video.src;
+  let end=150;
+  Object.assign(video,{duration:Infinity,currentTime:40,seekable:{length:1,start:()=>30,end:()=>end}});
+  h.listeners['tvVideo:canplay']();
+  assert.equal(video.currentTime,147);
+  h.document.hidden=true;
+  h.listeners['document:visibilitychange']();
+  h.document.hidden=false;
+  h.listeners['document:visibilitychange']();
+  end=280;
+  h.listeners['tvVideo:canplay']();
+  assert.equal(video.src,source);
+  assert.equal(video.currentTime,277);
+  assert.equal(video.plays,2);
+  h.listeners['document:visibilitychange']();
+  assert.equal(video.plays,2);
 });
